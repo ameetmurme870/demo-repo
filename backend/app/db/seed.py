@@ -4,7 +4,6 @@ import random
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from faker import Faker
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -106,6 +105,8 @@ def seed_demo_business(db: Session, seed_val: int = 42) -> uuid.UUID:
         return existing
 
     rng = random.Random(seed_val)  # noqa: S311
+    from faker import Faker
+
     fake = Faker("en_IN")
     fake.seed_instance(seed_val)
 
