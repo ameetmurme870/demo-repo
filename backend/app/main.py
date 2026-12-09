@@ -24,6 +24,7 @@ from app.api.v1 import (
 from app.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, request_id_ctx
+from app.db.session import Base, engine
 
 
 def create_app() -> FastAPI:
@@ -66,6 +67,10 @@ def create_app() -> FastAPI:
         return response
 
     register_exception_handlers(app)
+    if settings.active_database_url.startswith("sqlite"):
+        import app.models  # noqa: F401
+
+        Base.metadata.create_all(bind=engine)
     app.include_router(health.router, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(inventory.router, prefix="/api/v1")

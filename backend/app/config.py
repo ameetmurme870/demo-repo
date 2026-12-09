@@ -1,5 +1,6 @@
 """Application configuration loaded exclusively from environment variables."""
 
+import os
 from functools import lru_cache
 from typing import Literal
 
@@ -76,8 +77,12 @@ class Settings(BaseSettings):
 
     @property
     def active_database_url(self) -> str:
-        """Return pooler URL in Postgres setups, else fallback to database_url."""
-        return self.supabase_db_pooler_url or self.database_url
+        """Return pooler URL in Postgres setups, else /tmp SQLite on Vercel or local SQLite."""
+        if self.supabase_db_pooler_url:
+            return self.supabase_db_pooler_url
+        if os.getenv("VERCEL") and self.database_url.startswith("sqlite"):
+            return "sqlite+pysqlite:////tmp/bizpilot_dev.db"
+        return self.database_url
 
     @property
     def cors_origins(self) -> list[str]:
