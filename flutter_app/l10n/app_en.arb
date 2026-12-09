@@ -1,0 +1,22 @@
+{
+  "@@locale": "en",
+  "appTitle": "BizPilot",
+  "navHome": "Home",
+  "navBills": "Bills",
+  "navAi": "Ask AI",
+  "navStock": "Stock",
+  "navCustomers": "Customers",
+  "todaySales": "Today's Sales",
+  "moneyToCollect": "Money to Collect",
+  "lowStock": "Low Stock",
+  "expiringSoon": "Expiring Soon",
+  "healthScore": "Shop Health",
+  "newBill": "New Bill",
+  "generateBill": "Generate Bill",
+  "approvalsNeeded": "Needs your OK",
+  "approve": "Approve",
+  "reject": "Reject",
+  "offlineBanner": "You are offline. Changes will sync later.",
+  "askAnything": "Type or speak in your language...",
+  "connectWhatsapp": "Connect WhatsApp Business"
+}

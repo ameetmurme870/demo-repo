@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+firebase-credentials*.json
+
+# Local DB & Storage
+*.db
+*.sqlite3
+local_storage/
+
+# Flutter / Dart
+flutter_app/.dart_tool/
+flutter_app/build/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+flutter_app/.packages
+flutter_app/**/*.g.dart
+flutter_app/**/*.freezed.dart
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

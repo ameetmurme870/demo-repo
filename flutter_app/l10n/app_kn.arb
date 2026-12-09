@@ -1,0 +1,22 @@
+{
+  "@@locale": "kn",
+  "appTitle": "BizPilot",
+  "navHome": "ಮುಖಪುಟ",
+  "navBills": "ಬಿಲ್‌ಗಳು",
+  "navAi": "AI ಕೇಳಿ",
+  "navStock": "ಸ್ಟಾಕ್",
+  "navCustomers": "ಗ್ರಾಹಕರು",
+  "todaySales": "ಇಂದಿನ ಮಾರಾಟ",
+  "moneyToCollect": "ಬರಬೇಕಾದ ಹಣ",
+  "lowStock": "ಕಡಿಮೆ ಸ್ಟಾಕ್",
+  "expiringSoon": "ಶೀಘ್ರ ಅವಧಿ ಮುಗಿಯುವ",
+  "healthScore": "ಅಂಗಡಿ ಆರೋಗ್ಯ",
+  "newBill": "ಹೊಸ ಬಿಲ್",
+  "generateBill": "ಬಿಲ್ ರಚಿಸಿ",
+  "approvalsNeeded": "ನಿಮ್ಮ ಒಪ್ಪಿಗೆ ಬೇಕು",
+  "approve": "ಒಪ್ಪಿ",
+  "reject": "ತಿರಸ್ಕರಿಸಿ",
+  "offlineBanner": "ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಬದಲಾವಣೆಗಳು ನಂತರ ಸಿಂಕ್ ಆಗುತ್ತವೆ.",
+  "askAnything": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ...",
+  "connectWhatsapp": "ವಾಟ್ಸಾಪ್ ಬಿಸಿನೆಸ್ ಸಂಪರ್ಕಿಸಿ"
+}

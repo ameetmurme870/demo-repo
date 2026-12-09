@@ -1,0 +1,22 @@
+{
+  "@@locale": "ta",
+  "appTitle": "BizPilot",
+  "navHome": "முகப்பு",
+  "navBills": "பில்கள்",
+  "navAi": "AI கேள்",
+  "navStock": "ஸ்டாக்",
+  "navCustomers": "வாடிக்கையாளர்கள்",
+  "todaySales": "இன்றைய விற்பனை",
+  "moneyToCollect": "வரவேண்டிய பணம்",
+  "lowStock": "குறைந்த ஸ்டாக்",
+  "expiringSoon": "விரைவில் காலாவதி",
+  "healthScore": "கடை ஆரோக்கியம்",
+  "newBill": "புதிய பில்",
+  "generateBill": "பில் உருவாக்கு",
+  "approvalsNeeded": "உங்கள் ஒப்புதல் தேவை",
+  "approve": "ஒப்புதல்",
+  "reject": "நிராகரி",
+  "offlineBanner": "நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். மாற்றங்கள் பின்னர் ஒத்திசைக்கப்படும்.",
+  "askAnything": "உங்கள் மொழியில் பேசவும் அல்லது தட்டச்சு செய்யவும்...",
+  "connectWhatsapp": "வாட்ஸ்அப் பிசினஸ் இணைக்கவும்"
+}

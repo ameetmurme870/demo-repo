@@ -1,0 +1,300 @@
+"""Auth, business onboarding (with business_type + starter catalog), and integrations."""
+
+import json
+import logging
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import jwt
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.core.errors import AppError, UnauthorizedError
+from app.core.security import encrypt_value, hash_password, verify_password
+from app.db.seed import seed_reference_data
+from app.db.session import get_db
+from app.deps import CurrentUser, require_roles
+from app.models import (
+    Business,
+    CatalogTemplate,
+    IntegrationStatus,
+    Product,
+    User,
+)
+from app.schemas.core import (
+    AuthResponse,
+    EmailSignupRequest,
+    GoogleLoginRequest,
+    IntegrationConnectRequest,
+    IntegrationStatusOut,
+    LoginRequest,
+    OnboardRequest,
+)
+
+router = APIRouter(tags=["auth"])
+
+
+def _issue_token(user: User, business: Business) -> str:
+    settings = get_settings()
+    payload = {
+        "sub": str(user.id),
+        "app_metadata": {"business_id": str(business.id), "role": user.role},
+        "exp": datetime.now(UTC) + timedelta(hours=12),
+    }
+    secret = settings.supabase_jwt_secret or settings.jwt_secret
+    return str(jwt.encode(payload, secret, algorithm="HS256"))
+
+
+@router.post("/auth/onboard", response_model=AuthResponse, status_code=201)
+def onboard_business(payload: OnboardRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Create a new business, owner user, and optional starter catalog for the chosen shop type."""
+    if db.scalar(select(User.id).where(User.phone == payload.phone)):
+        raise AppError("PHONE_EXISTS", "An account with this phone number already exists.")
+
+    seed_reference_data(db)
+
+    biz = Business(
+        name=payload.business_name,
+        type=payload.business_type,
+        gstin=payload.gstin,
+        upi_id=payload.upi_id,
+        language=payload.language,
+    )
+    db.add(biz)
+    db.flush()
+
+    owner = User(
+        business_id=biz.id,
+        name=payload.owner_name,
+        phone=payload.phone,
+        role="owner",
+        language=payload.language,
+        password_hash=hash_password(payload.password),
+    )
+    db.add(owner)
+    db.flush()
+
+    if payload.apply_starter_catalog:
+        templates = list(
+            db.scalars(
+                select(CatalogTemplate).where(
+                    CatalogTemplate.business_type == payload.business_type
+                )
+            ).all()
+        )
+        for idx, tmpl in enumerate(templates, start=1):
+            db.add(
+                Product(
+                    business_id=biz.id,
+                    sku=f"{payload.business_type[:3].upper()}-{idx:03d}",
+                    name=tmpl.name,
+                    category=tmpl.category,
+                    unit=tmpl.default_unit,
+                    price=100.0,
+                    cost_price=80.0,
+                    gst_rate=tmpl.gst_rate,
+                    hsn=tmpl.hsn,
+                    stock_qty=10.0,
+                )
+            )
+
+    db.commit()
+    token = _issue_token(owner, biz)
+    return AuthResponse(
+        access_token=token,
+        user_id=owner.id,
+        business_id=biz.id,
+        business_type=biz.type,
+        role=owner.role,
+        language=owner.language,
+    )
+
+
+def _sync_supabase_signup(email: str, password: str, name: str) -> None:
+    """Register user in Supabase Auth when configured (non-fatal if email confirmation off)."""
+    settings = get_settings()
+    if settings.app_env == "test" or not settings.supabase_url or not settings.supabase_anon_key:
+        return
+    try:
+        import httpx
+
+        with httpx.Client(timeout=8.0) as client:
+            client.post(
+                f"{settings.supabase_url.rstrip('/')}/auth/v1/signup",
+                headers={"apikey": settings.supabase_anon_key, "Content-Type": "application/json"},
+                json={"email": email, "password": password, "data": {"name": name}},
+            )
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Supabase signup sync failed: %s", type(exc).__name__)
+
+
+@router.post("/auth/signup", response_model=AuthResponse, status_code=201)
+def email_signup(payload: EmailSignupRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Manual email + password signup creating owner, business, and Supabase Auth user."""
+    if db.scalar(select(User.id).where(User.email == payload.email)):
+        raise AppError("EMAIL_EXISTS", "An account with this email already exists.")
+
+    _sync_supabase_signup(payload.email, payload.password, payload.owner_name)
+
+    biz = Business(
+        name=payload.business_name,
+        type=payload.business_type,
+        language=payload.language,
+    )
+    db.add(biz)
+    db.flush()
+
+    owner = User(
+        business_id=biz.id,
+        name=payload.owner_name,
+        phone=f"+91{str(uuid.uuid4().int)[:10]}",
+        email=payload.email,
+        role="owner",
+        language=payload.language,
+        password_hash=hash_password(payload.password),
+    )
+    db.add(owner)
+    db.commit()
+    return AuthResponse(
+        access_token=_issue_token(owner, biz),
+        user_id=owner.id,
+        business_id=biz.id,
+        business_type=biz.type,
+        role=owner.role,
+        language=owner.language,
+    )
+
+
+@router.post("/auth/login", response_model=AuthResponse)
+def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Authenticate an existing user by email or phone and password."""
+    from sqlalchemy import or_
+
+    ident = (payload.identifier or payload.phone or "").strip()
+    if not ident:
+        raise UnauthorizedError("Please enter your email or phone number.")
+
+    user = db.scalar(select(User).where(or_(User.email == ident, User.phone == ident)))
+    if not user or not user.password_hash or not verify_password(
+        payload.password, user.password_hash
+    ):
+        raise UnauthorizedError("Invalid phone number or password.")
+
+    biz = db.scalar(select(Business).where(Business.id == user.business_id))
+    if not biz:
+        raise UnauthorizedError("Business account not found.")
+
+    return AuthResponse(
+        access_token=_issue_token(user, biz),
+        user_id=user.id,
+        business_id=biz.id,
+        business_type=biz.type,
+        role=user.role,
+        language=user.language,
+    )
+
+
+@router.post("/auth/google", response_model=AuthResponse)
+def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Sign in or onboard via Google account, preserving the owner's selected business type."""
+    user = db.scalar(select(User).where(User.email == payload.email))
+    if user:
+        biz = db.scalar(select(Business).where(Business.id == user.business_id))
+        if biz:
+            return AuthResponse(
+                access_token=_issue_token(user, biz),
+                user_id=user.id,
+                business_id=biz.id,
+                business_type=biz.type,
+                role=user.role,
+                language=user.language,
+            )
+
+    biz = Business(
+        name=payload.business_name,
+        type=payload.business_type,
+        language=payload.language,
+    )
+    db.add(biz)
+    db.flush()
+
+    user = User(
+        business_id=biz.id,
+        name=payload.name,
+        phone=f"+91{str(uuid.uuid4().int)[:10]}",
+        email=payload.email,
+        role="owner",
+        language=payload.language,
+    )
+    db.add(user)
+    db.commit()
+    return AuthResponse(
+        access_token=_issue_token(user, biz),
+        user_id=user.id,
+        business_id=biz.id,
+        business_type=biz.type,
+        role=user.role,
+        language=user.language,
+    )
+
+
+@router.put("/integrations/{name}", response_model=IntegrationStatusOut)
+def connect_integration(
+    name: str,
+    payload: IntegrationConnectRequest,
+    user: CurrentUser = Depends(require_roles("owner")),
+    db: Session = Depends(get_db),
+) -> IntegrationStatusOut:
+    """Connect real WhatsApp, Razorpay, or Telegram credentials encrypted at rest."""
+    allowed = {"whatsapp", "telegram", "razorpay", "smtp"}
+    if name not in allowed:
+        raise AppError("INVALID_INTEGRATION", f"Unsupported integration '{name}'.")
+
+    encrypted = encrypt_value(json.dumps(payload.config))
+    row = db.scalar(
+        select(IntegrationStatus).where(
+            IntegrationStatus.business_id == user.business_id,
+            IntegrationStatus.name == name,
+        )
+    )
+    detail_text = (
+        f"Connected: {payload.config['phone_number']}"
+        if payload.config.get("phone_number")
+        else "Configured by owner"
+    )
+    if not row:
+        row = IntegrationStatus(
+            id=uuid.uuid4(),
+            business_id=user.business_id,
+            name=name,
+            status="connected",
+            detail=detail_text,
+            encrypted_config=encrypted,
+            last_checked_at=datetime.now(UTC),
+        )
+        db.add(row)
+    else:
+        row.status = "connected"
+        row.detail = detail_text
+        row.encrypted_config = encrypted
+        row.last_checked_at = datetime.now(UTC)
+
+    db.commit()
+    db.refresh(row)
+    return IntegrationStatusOut.model_validate(row)
+
+
+@router.get("/integrations", response_model=list[IntegrationStatusOut])
+def list_integrations(
+    user: CurrentUser = Depends(require_roles("owner", "manager")),
+    db: Session = Depends(get_db),
+) -> list[IntegrationStatusOut]:
+    """List integration statuses without exposing any encrypted credentials."""
+    rows = list(
+        db.scalars(
+            select(IntegrationStatus).where(IntegrationStatus.business_id == user.business_id)
+        ).all()
+    )
+    return [IntegrationStatusOut.model_validate(r) for r in rows]

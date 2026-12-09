@@ -1,0 +1,22 @@
+{
+  "@@locale": "hi",
+  "appTitle": "BizPilot",
+  "navHome": "होम",
+  "navBills": "बिल",
+  "navAi": "AI से पूछें",
+  "navStock": "स्टॉक",
+  "navCustomers": "ग्राहक",
+  "todaySales": "आज की बिक्री",
+  "moneyToCollect": "बाकी उधार",
+  "lowStock": "कम स्टॉक",
+  "expiringSoon": "जल्द एक्सपायर",
+  "healthScore": "दुकान स्कोर",
+  "newBill": "नया बिल",
+  "generateBill": "बिल बनाएं",
+  "approvalsNeeded": "आपकी मंज़ूरी बाकी",
+  "approve": "मंज़ूर करें",
+  "reject": "रद्द करें",
+  "offlineBanner": "आप ऑफ़लाइन हैं। बदलाव बाद में सिंक होंगे।",
+  "askAnything": "अपनी भाषा में बोलें या लिखें...",
+  "connectWhatsapp": "व्हाट्सएप बिज़नेस जोड़ें"
+}
