@@ -68,8 +68,9 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     if settings.active_database_url.startswith("sqlite"):
-        import app.models  # noqa: F401
+        import importlib
 
+        importlib.import_module("app.models")
         Base.metadata.create_all(bind=engine)
     app.include_router(health.router, prefix="/api/v1")
     app.include_router(auth.router, prefix="/api/v1")
