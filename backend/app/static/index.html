@@ -18,20 +18,11 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
       margin: 0; color: var(--ink); min-height: 100vh; overflow-x: hidden;
-      background: radial-gradient(circle at 12% 18%, rgba(245,166,35,0.24), transparent 38%),
-                  radial-gradient(circle at 88% 22%, rgba(11,114,133,0.18), transparent 42%),
-                  radial-gradient(circle at 75% 82%, rgba(75,29,63,0.16), transparent 45%),
-                  var(--cream);
-    }
-    /* Full 3D Motion Graphics Background */
-    .bg-3d { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; perspective: 1000px; }
-    .orb-3d { position: absolute; border-radius: 32px; box-shadow: 0 28px 56px rgba(75,29,63,0.18); opacity: 0.55; animation: float3d 9s ease-in-out infinite; }
-    .orb-1 { width: 240px; height: 240px; top: 6%; left: -50px; background: linear-gradient(135deg, #F5A623, #FF7A18); }
-    .orb-2 { width: 200px; height: 200px; top: 52%; right: -45px; background: linear-gradient(135deg, #0B7285, #4FB8C9); border-radius: 50%; animation-delay: -3s; }
-    .orb-3 { width: 160px; height: 160px; bottom: 10%; left: 12%; background: linear-gradient(135deg, #6B2D5C, #4B1D3F); animation-delay: -6s; }
-    @keyframes float3d {
-      0%, 100% { transform: translate3d(0, 0, 0) rotateX(22deg) rotateY(-18deg) rotateZ(8deg); }
-      50% { transform: translate3d(14px, -22px, 35px) rotateX(34deg) rotateY(14deg) rotateZ(-6deg); }
+      background-color: #F6F7F9;
+      background-image:
+        radial-gradient(rgba(75,29,63,0.06) 1px, transparent 1px),
+        linear-gradient(180deg, #FAFBFC 0%, #F1F3F6 100%);
+      background-size: 24px 24px, 100% 100%;
     }
 
     .container { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 18px 16px 96px; }
@@ -98,12 +89,6 @@
   </style>
 </head>
 <body>
-  <div class="bg-3d">
-    <div class="orb-3d orb-1"></div>
-    <div class="orb-3d orb-2"></div>
-    <div class="orb-3d orb-3"></div>
-  </div>
-
   <div class="topbar">
     <div class="brand">
       <div class="brand-mark">U</div>
@@ -731,39 +716,64 @@
 
     async function sendChat(preset) {
       const input = document.getElementById('chat-input');
-      const msg = preset || input.value.trim();
+      const msg = (preset || input.value).trim();
       if (!msg) return;
+      if (!token) return alert('Please login first to use Ask AI.');
       input.value = '';
       const log = document.getElementById('chat-log');
       log.innerHTML += `<div class="chat-msg chat-user">${msg}</div>`;
+      const thinkingId = 'think-' + Date.now();
+      log.innerHTML += `<div id="${thinkingId}" class="chat-msg chat-ai" style="color:var(--ink-sec)">Thinking...</div>`;
+      log.scrollTop = log.scrollHeight;
       const stepsEl = document.getElementById('chat-steps');
       stepsEl.innerHTML = '';
-      const form = new FormData();
-      form.append('message', msg);
-      const res = await fetch(API + '/chat', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: form });
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = '', ev = 'message';
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split('\n');
-        buf = lines.pop() || '';
-        for (const rawLine of lines) {
+      try {
+        const form = new FormData();
+        form.append('message', msg);
+        const res = await fetch(API + '/chat', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: form });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || err.detail || ('Request failed (' + res.status + ')'));
+        }
+        if (!res.body) throw new Error('No response stream from AI.');
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '', ev = 'message', gotAnswer = false;
+        const processLine = (rawLine) => {
           const line = rawLine.trim();
           if (line.startsWith('event:')) ev = line.slice(6).trim();
           else if (line.startsWith('data:')) {
             try {
               const d = JSON.parse(line.slice(5).trim());
               if (ev === 'step') stepsEl.innerHTML += `<span class="chip chip-ok">${d.summary}</span>`;
-              else if (ev === 'answer' || ev === 'approval_required') log.innerHTML += `<div class="chat-msg chat-ai">${d.content || d.summary}</div>`;
+              else if (ev === 'answer' || ev === 'approval_required') {
+                gotAnswer = true;
+                log.innerHTML += `<div class="chat-msg chat-ai">${d.content || d.summary}</div>`;
+              } else if (ev === 'error') {
+                gotAnswer = true;
+                log.innerHTML += `<div class="chat-msg chat-ai" style="color:var(--brick)">${d.message || 'AI error occurred.'}</div>`;
+              }
             } catch {}
           }
+        };
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (const rawLine of lines) processLine(rawLine);
         }
+        if (buf.trim()) processLine(buf);
+        document.getElementById(thinkingId)?.remove();
+        if (!gotAnswer) log.innerHTML += `<div class="chat-msg chat-ai" style="color:var(--ink-sec)">No response received. Please try again.</div>`;
+        log.scrollTop = log.scrollHeight;
+        loadAll();
+      } catch (e) {
+        document.getElementById(thinkingId)?.remove();
+        log.innerHTML += `<div class="chat-msg chat-ai" style="color:var(--brick)">Error: ${e.message || 'Could not reach AI.'}</div>`;
+        log.scrollTop = log.scrollHeight;
       }
-      log.scrollTop = log.scrollHeight;
-      loadAll();
     }
 
     renderShowcases();
