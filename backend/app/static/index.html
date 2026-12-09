@@ -521,13 +521,18 @@
       errEl.textContent = '';
       try {
         const cfg = await apiFetch('/auth/public-config').then(r => r.json());
-        if (cfg.supabase_url) {
-          localStorage.setItem('udyam_pending_btype', val('business_type') || 'kirana');
-          localStorage.setItem('udyam_pending_bname', val('business_name') || 'My UDYAM Shop');
-          localStorage.setItem('udyam_pending_lang', val('language') || 'en');
-          const redirectTo = encodeURIComponent(window.location.origin + '/');
-          window.location.href = `${cfg.supabase_url}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
-          return;
+        if (cfg.supabase_url && cfg.supabase_anon_key) {
+          const sbSettings = await fetch(`${cfg.supabase_url}/auth/v1/settings`, {
+            headers: { 'apikey': cfg.supabase_anon_key }
+          }).then(r => r.json()).catch(() => ({}));
+          if (sbSettings.external && sbSettings.external.google) {
+            localStorage.setItem('udyam_pending_btype', val('business_type') || 'kirana');
+            localStorage.setItem('udyam_pending_bname', val('business_name') || 'My UDYAM Shop');
+            localStorage.setItem('udyam_pending_lang', val('language') || 'en');
+            const redirectTo = encodeURIComponent(window.location.origin + '/');
+            window.location.href = `${cfg.supabase_url}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+            return;
+          }
         }
       } catch {}
       openGoogleVerify();
