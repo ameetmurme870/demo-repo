@@ -489,7 +489,10 @@
       if (token) headers['Authorization'] = 'Bearer ' + token;
       if (opts.json) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
       const res = await fetch(API + path, { ...opts, headers });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Request failed');
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || err.detail || ('Request failed (' + res.status + ')'));
+      }
       return res;
     }
 
@@ -671,39 +674,50 @@
     }
 
     async function quickAddFromBill() {
-      const name = val('bq-name'), price = Number(val('bq-price')), stock = Number(val('bq-stock') || 10), unit = val('bq-unit') || 'kg';
-      if (!name || price <= 0) return alert('Enter item name and valid price.');
-      await apiFetch('/products', { method: 'POST', json: { sku: 'SKU-' + Date.now(), name, price, stock_qty: stock, unit } });
-      document.getElementById('bq-name').value = ''; document.getElementById('bq-price').value = '';
-      document.getElementById('bill-quick-add').classList.add('hidden');
-      await loadAll();
+      try {
+        const name = val('bq-name'), price = Number(val('bq-price')), stock = Number(val('bq-stock') || 10), unit = val('bq-unit') || 'kg';
+        if (!name || price <= 0) return alert('Enter item name and valid price.');
+        await apiFetch('/products', { method: 'POST', json: { sku: 'SKU-' + Date.now(), name, price, stock_qty: stock, unit } });
+        document.getElementById('bq-name').value = ''; document.getElementById('bq-price').value = '';
+        document.getElementById('bill-quick-add').classList.add('hidden');
+        await loadAll();
+      } catch (e) { alert(e.message || 'Could not add item.'); }
     }
 
     async function submitAddProduct() {
-      const name = val('add-p-name'), price = Number(val('add-p-price')), stock = Number(val('add-p-stock') || 0), unit = val('add-p-unit') || 'kg';
-      if (!name || price <= 0) return alert('Enter item name and valid price.');
-      await apiFetch('/products', { method: 'POST', json: { sku: 'SKU-' + Date.now(), name, price, stock_qty: stock, unit } });
-      document.getElementById('add-p-name').value = ''; document.getElementById('add-p-price').value = ''; document.getElementById('add-p-stock').value = '';
-      await loadAll();
+      try {
+        const name = val('add-p-name'), price = Number(val('add-p-price')), stock = Number(val('add-p-stock') || 0), unit = val('add-p-unit') || 'kg';
+        if (!name || price <= 0) return alert('Enter item name and valid price.');
+        await apiFetch('/products', { method: 'POST', json: { sku: 'SKU-' + Date.now(), name, price, stock_qty: stock, unit } });
+        document.getElementById('add-p-name').value = ''; document.getElementById('add-p-price').value = ''; document.getElementById('add-p-stock').value = '';
+        await loadAll();
+      } catch (e) { alert(e.message || 'Could not add item.'); }
     }
 
-    async function removeProduct(id) { await apiFetch('/products/' + id, { method: 'DELETE' }); await loadAll(); }
+    async function removeProduct(id) {
+      try { await apiFetch('/products/' + id, { method: 'DELETE' }); await loadAll(); }
+      catch (e) { alert(e.message || 'Could not remove item.'); }
+    }
     async function addCustomer() {
-      const name = val('cust-name'), phone = val('cust-phone');
-      if (!name || !phone) return alert('Enter name and phone.');
-      await apiFetch('/customers', { method: 'POST', json: { name, phone, consent_whatsapp: true } });
-      document.getElementById('cust-name').value = ''; document.getElementById('cust-phone').value = '';
-      await loadAll();
+      try {
+        const name = val('cust-name'), phone = val('cust-phone');
+        if (!name || !phone) return alert('Enter name and phone.');
+        await apiFetch('/customers', { method: 'POST', json: { name, phone, consent_whatsapp: true } });
+        document.getElementById('cust-name').value = ''; document.getElementById('cust-phone').value = '';
+        await loadAll();
+      } catch (e) { alert(e.message || 'Could not add customer.'); }
     }
     function qty(id, delta) { cart[id] = Math.max(0, (cart[id] || 0) + delta); document.getElementById('q-' + id).textContent = cart[id]; updateBillTotal(); }
     function updateBillTotal() { let sum = 0; products.forEach(p => { sum += (cart[p.id] || 0) * p.price * (1 + (p.gst_rate || 0) / 100); }); document.getElementById('bill-total').textContent = '₹' + sum.toFixed(2); }
     async function createBill() {
-      const items = Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => ({ product_id: id, qty: q }));
-      if (!items.length) return alert('Select at least 1 item quantity.');
-      await apiFetch('/invoices', { method: 'POST', json: { items, payment_method: payMethod, idempotency_key: 'web-' + Date.now() } });
-      Object.keys(cart).forEach(k => delete cart[k]);
-      await loadAll();
-      alert('Bill created and stock updated!');
+      try {
+        const items = Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => ({ product_id: id, qty: q }));
+        if (!items.length) return alert('Select at least 1 item quantity.');
+        await apiFetch('/invoices', { method: 'POST', json: { items, payment_method: payMethod, idempotency_key: 'web-' + Date.now() } });
+        Object.keys(cart).forEach(k => delete cart[k]);
+        await loadAll();
+        alert('Bill created and stock updated!');
+      } catch (e) { alert(e.message || 'Could not create bill.'); }
     }
     async function decide(id, verb) { await apiFetch(`/agent/actions/${id}/${verb}`, { method: 'POST' }); loadAll(); }
 

@@ -6,11 +6,13 @@ from dataclasses import dataclass
 
 from fastapi import Depends, Header
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
 from app.db.session import get_db
+from app.models import Business, User
 
 
 @dataclass(frozen=True)
@@ -56,8 +58,40 @@ def get_current_user(
             text("SELECT set_config('request.jwt.claims', :claims, true)"),
             {"claims": claims_json},
         )
+    elif db.bind and db.bind.dialect.name == "sqlite":
+        _ensure_sqlite_tenant(db, user_id=user_id, business_id=business_id, role=str(role))
 
     return CurrentUser(user_id=user_id, business_id=business_id, role=str(role))
+
+
+def _ensure_sqlite_tenant(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    business_id: uuid.UUID,
+    role: str,
+) -> None:
+    """Rehydrate Business and User rows on ephemeral SQLite instances (e.g., Vercel /tmp)."""
+    changed = False
+    if db.get(Business, business_id) is None:
+        db.add(Business(id=business_id, name="UDYAM Shop", type="kirana"))
+        changed = True
+    if db.get(User, user_id) is None:
+        db.add(
+            User(
+                id=user_id,
+                business_id=business_id,
+                name="Shop Owner",
+                phone=f"u-{str(user_id)[:8]}",
+                role=role,
+            )
+        )
+        changed = True
+    if changed:
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
 
 
 def require_roles(*allowed_roles: str) -> Callable[..., CurrentUser]:
