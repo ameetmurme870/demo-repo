@@ -196,6 +196,87 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     )
 
 
+@router.get("/auth/public-config")
+def get_public_auth_config() -> dict[str, str]:
+    """Return public Supabase URL and anon key (safe by design with RLS)."""
+    settings = get_settings()
+    return {
+        "supabase_url": settings.supabase_url,
+        "supabase_anon_key": settings.supabase_anon_key,
+    }
+
+
+@router.post("/auth/supabase-session", response_model=AuthResponse)
+def exchange_supabase_oauth_session(
+    payload: dict[str, str],
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """Verify a Supabase OAuth access_token via /auth/v1/user and issue app session."""
+    import httpx
+
+    settings = get_settings()
+    sb_token = payload.get("supabase_access_token", "").strip()
+    if not sb_token or not settings.supabase_url or not settings.supabase_anon_key:
+        raise UnauthorizedError("Missing Supabase OAuth token or configuration.")
+
+    with httpx.Client(timeout=8.0) as client:
+        resp = client.get(
+            f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
+            headers={
+                "Authorization": f"Bearer {sb_token}",
+                "apikey": settings.supabase_anon_key,
+            },
+        )
+    if resp.status_code != 200:
+        raise UnauthorizedError("Invalid Supabase OAuth session.")
+
+    sb_user = resp.json()
+    email = str(sb_user.get("email") or "").strip()
+    if not email:
+        raise UnauthorizedError("Google account did not return an email.")
+
+    meta = sb_user.get("user_metadata") or {}
+    name = str(meta.get("full_name") or meta.get("name") or email.split("@")[0])
+    btype = payload.get("business_type", "kirana")
+    bname = payload.get("business_name") or f"{name}'s Shop"
+    lang = payload.get("language", "en")
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user:
+        biz = db.scalar(select(Business).where(Business.id == user.business_id))
+        if biz:
+            return AuthResponse(
+                access_token=_issue_token(user, biz),
+                user_id=user.id,
+                business_id=biz.id,
+                business_type=biz.type,
+                role=user.role,
+                language=user.language,
+            )
+
+    biz = Business(name=bname, type=btype, language=lang)
+    db.add(biz)
+    db.flush()
+    user = User(
+        business_id=biz.id,
+        name=name,
+        phone=f"+91{str(uuid.uuid4().int)[:10]}",
+        email=email,
+        role="owner",
+        language=lang,
+    )
+    db.add(user)
+    db.commit()
+    return AuthResponse(
+        access_token=_issue_token(user, biz),
+        user_id=user.id,
+        business_id=biz.id,
+        business_type=biz.type,
+        role=user.role,
+        language=user.language,
+    )
+
+
 @router.post("/auth/google", response_model=AuthResponse)
 def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     """Sign in or onboard via Google account, preserving the owner's selected business type."""
