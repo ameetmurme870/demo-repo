@@ -79,7 +79,12 @@ class Settings(BaseSettings):
     def active_database_url(self) -> str:
         """Return pooler URL in Postgres setups, else /tmp SQLite on Vercel or local SQLite."""
         if self.supabase_db_pooler_url:
-            return self.supabase_db_pooler_url
+            url = self.supabase_db_pooler_url.strip()
+            if url.startswith("postgres://"):
+                return "postgresql+psycopg://" + url.removeprefix("postgres://")
+            if url.startswith("postgresql://"):
+                return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+            return url
         if os.getenv("VERCEL") and self.database_url.startswith("sqlite"):
             return "sqlite+pysqlite:////tmp/bizpilot_dev.db"
         return self.database_url
