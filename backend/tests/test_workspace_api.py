@@ -77,3 +77,30 @@ def test_workspace_list_and_business_profile_endpoints(client: TestClient) -> No
     assert upd.json()["name"] == "Bharat Stationery"
     assert upd.json()["business_type"] == "boutique"
     assert upd.json()["upi_id"] == "bharat@okaxis"
+
+
+def test_demo_seed_whatsapp_outbox_and_snapshot_rehydrate(client: TestClient) -> None:
+    """Seed endpoint populates rich showcase data, WhatsApp reminders, and snapshot sync."""
+    headers = _signup(client, "showcase@udyam.in")
+
+    seed = client.post("/api/v1/workspace/seed-demo", headers=headers)
+    assert seed.status_code == 200
+    assert seed.json()["products"] >= 6
+    assert seed.json()["customers"] >= 4
+    assert seed.json()["invoices"] >= 4
+
+    msgs = client.get("/api/v1/comms/messages", headers=headers)
+    assert msgs.status_code == 200
+    assert len(msgs.json()) >= 2
+
+    rem = client.post("/api/v1/comms/ai-udhaar-reminders", headers=headers)
+    assert rem.status_code == 200
+    assert rem.json()["sent_count"] >= 1
+
+    snap = client.get("/api/v1/workspace/snapshot", headers=headers)
+    assert snap.status_code == 200
+    assert len(snap.json()["products"]) >= 6
+
+    reh = client.post("/api/v1/workspace/rehydrate", headers=headers, json=snap.json())
+    assert reh.status_code == 200
+

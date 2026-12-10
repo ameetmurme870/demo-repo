@@ -3,33 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BizPilot AI · VYAPAARAI 3D</title>
+  <title>UDYAM — 3D AI Business Command Center</title>
   <link rel="stylesheet" href="/assets/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- TOPBAR -->
+  <div id="toast-rack" class="toast-rack"></div>
+
+  <!-- FULL-SCREEN 3D EARTH LOGIN & BUSINESS ONBOARDING PAGE -->
+  <section id="login-page" class="login-page">
+    <div class="earth-hero">
+      <div class="earth-badge">UDYAM GLOBAL AI · ALL BUSINESSES</div>
+      <div class="earth-stage" id="earth-stage" title="Drag to spin 3D Earth">
+        <canvas id="earth-canvas" width="440" height="440"></canvas>
+      </div>
+      <h1 class="hero-headline">Manage <span>Any Business</span> Across India &amp; the World with 3D Voice AI</h1>
+      <p class="hero-desc">
+        Built for Kirana, Pharmacy, Restaurant, Salon, Boutique, Electronics, Hardware &amp; Wholesale stores.
+        Automate GST billing, stock watch, Udhaar collections &amp; WhatsApp reminders in English, हिन्दी, ಕನ್ನಡ &amp; தமிழ்.
+      </p>
+    </div>
+
+    <div class="auth-card">
+      <div class="row-between" style="margin-bottom:14px">
+        <div class="brand-box">
+          <div class="brand-icon">U</div>
+          <div>
+            <div class="brand-title"><span>UDYAM</span><span class="brand-pill">3D AI</span></div>
+            <div class="brand-sub">Supabase Auth + Cloud Persistence</div>
+          </div>
+        </div>
+        <select id="login-lang" style="width:auto;padding:5px 9px" onchange="changeLanguage(this.value)">
+          <option value="en">EN</option>
+          <option value="hi">हिन्दी</option>
+          <option value="kn">ಕನ್ನಡ</option>
+          <option value="ta">தமிழ்</option>
+        </select>
+      </div>
+
+      <div class="auth-tab-row">
+        <button class="auth-tab-btn active" id="auth-tab-signup" onclick="setAuthMode(false)">Create Account</button>
+        <button class="auth-tab-btn" id="auth-tab-login" onclick="setAuthMode(true)">Login</button>
+      </div>
+
+      <div id="auth-signup-fields">
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label">Owner Name</label>
+            <input id="auth-owner" placeholder="Owner Name" value="Ameet" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Business / Shop Name</label>
+            <input id="auth-bname" placeholder="Shop or Company Name" value="Bharat Enterprises" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Business Category (Works for Any Business)</label>
+          <select id="auth-btype">
+            <option value="kirana">Kirana / Supermarket &amp; Grocery</option>
+            <option value="pharmacy">Pharmacy / Medical &amp; Healthcare</option>
+            <option value="restaurant">Restaurant / Cafe &amp; Cloud Kitchen</option>
+            <option value="salon">Salon / Spa &amp; Wellness</option>
+            <option value="boutique">Boutique / Fashion &amp; Apparel</option>
+            <option value="electronics">Electronics / Mobile &amp; Gadgets</option>
+            <option value="hardware">Hardware / Paints &amp; Building</option>
+            <option value="stationery">Stationery / Books &amp; Office</option>
+            <option value="wholesale">Wholesale / B2B Distributor</option>
+            <option value="general">General Retail &amp; Services</option>
+          </select>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:12px;cursor:pointer">
+          <input id="auth-seed-demo" type="checkbox" checked style="width:auto" />
+          Load realistic sample data (products, bills, WhatsApp &amp; approvals)
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Email Address</label>
+        <input id="auth-email" type="email" placeholder="owner@business.com" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Password (min 6 chars)</label>
+        <input id="auth-pass" type="password" placeholder="••••••" />
+      </div>
+      <p id="auth-err" style="color:var(--rose);font-size:12.5px;min-height:18px;margin-bottom:6px"></p>
+
+      <button class="btn-primary" style="width:100%" id="auth-submit-btn" onclick="submitEmailAuth()">Create Account &amp; Enter UDYAM</button>
+      <button class="btn-google" onclick="startGoogleSignIn()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"/></svg>
+        Sign in with Google
+      </button>
+      <button style="width:100%;margin-top:8px;padding:10px" onclick="demoLogin()">Instant Demo Showcase (All Features Seeded)</button>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED UDYAM WORKSPACE -->
+  <div id="app-shell" class="app-shell hidden">
     <header class="topbar">
       <div class="topbar-left">
         <button class="top-pill mobile-menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="brand-box">
-          <div class="brand-icon">B</div>
+          <div class="brand-icon">U</div>
           <div>
             <div class="brand-title">
-              <span>BizPilot AI</span>
-              <span class="brand-pill">VYAPAARAI 3D</span>
+              <span>UDYAM</span>
+              <span class="brand-pill">AI 3D</span>
             </div>
-            <div class="brand-sub" id="topbar-subtitle">Kirana &amp; Retail · Live</div>
+            <div class="brand-sub" id="topbar-subtitle">All Businesses · Live</div>
           </div>
         </div>
       </div>
 
       <div class="topbar-right">
-        <button class="top-pill" id="biz-switcher-btn" onclick="switchView('settings')" title="Shop & Business Profile">
-          <span id="top-shop-name">My UDYAM Shop</span> ▾
+        <button class="top-pill" onclick="switchView('settings')" title="Edit Business Profile">
+          <span id="top-shop-name">UDYAM Shop</span> ▾
         </button>
         <input id="global-search" class="top-search" placeholder="Search invoices, SKUs..." oninput="handleGlobalSearch(this.value)" />
-        <button class="top-pill" id="btn-ai-panel" onclick="toggleAiPanel()">● AI Panel</button>
+        <button class="top-pill" id="btn-seed-top" onclick="seedDemoDataNow()" title="Load sample data for judges">✨ <span data-i18n="loadDemo">Demo Data</span></button>
+        <button class="top-pill" id="btn-ai-panel" onclick="toggleAiPanel()">● <span data-i18n="aiPanel">AI Panel</span></button>
         <button class="top-pill" id="btn-jarvis" onclick="toggleJarvis()">🎙 JARVIS</button>
         <select id="top-lang" class="top-pill" style="width:auto;padding:5px 8px" onchange="changeLanguage(this.value)">
           <option value="en">EN</option>
@@ -40,34 +130,30 @@
         <button class="top-pill bell-btn" onclick="switchView('approvals')" title="Pending Approvals">
           🔔 <span class="bell-badge hidden" id="approvals-badge">0</span>
         </button>
-        <button class="top-pill" id="voice-pill-btn" onclick="openAvatarModal()">Voice: <span id="voice-mode-label">Browser HD</span></button>
-        <button class="top-pill" onclick="openAvatarModal()">Customize Avatar</button>
-        <button class="top-pill" id="auth-status-btn" onclick="openAuthModal()">Sign In</button>
+        <button class="top-pill" onclick="openAvatarModal()"><span data-i18n="customizeAvatar">Customize Avatar</span></button>
+        <button class="top-pill" onclick="logout()" data-i18n="signOut">Sign Out</button>
       </div>
     </header>
 
-    <!-- WORKSPACE GRID -->
     <div class="workspace" id="workspace-grid">
-      <!-- SIDEBAR -->
       <aside class="sidebar" id="sidebar">
-        <div class="sidebar-label">WORKSPACE</div>
-        <button class="nav-item active" data-view="avatar" onclick="switchView('avatar')"><span class="nav-left">3D AI Manager</span><span class="nav-badge">Live</span></button>
-        <button class="nav-item" data-view="dashboard" onclick="switchView('dashboard')"><span class="nav-left">AI Dashboard</span><span class="nav-badge">KPIs</span></button>
-        <button class="nav-item" data-view="billing" onclick="switchView('billing')"><span class="nav-left">Billing &amp; POS</span><span class="nav-badge">QR</span></button>
-        <button class="nav-item" data-view="inventory" onclick="switchView('inventory')"><span class="nav-left">Inventory</span><span class="nav-badge">AI</span></button>
-        <button class="nav-item" data-view="customers" onclick="switchView('customers')"><span class="nav-left">Customers &amp; Udhaar</span><span class="nav-badge">DB</span></button>
-        <button class="nav-item" data-view="suppliers" onclick="switchView('suppliers')"><span class="nav-left">Suppliers</span><span class="nav-badge">DB</span></button>
-        <button class="nav-item" data-view="expenses" onclick="switchView('expenses')"><span class="nav-left">Expenses</span><span class="nav-badge">DB</span></button>
-        <button class="nav-item" data-view="whatsapp" onclick="switchView('whatsapp')"><span class="nav-left">WhatsApp Connect</span><span class="nav-badge">WA</span></button>
-        <button class="nav-item" data-view="approvals" onclick="switchView('approvals')"><span class="nav-left">Approval Inbox</span><span class="nav-badge" id="side-app-badge">Gate</span></button>
-        <button class="nav-item" data-view="reports" onclick="switchView('reports')"><span class="nav-left">Sales &amp; Reports</span><span class="nav-badge">CSV</span></button>
-        <button class="nav-item" data-view="automation" onclick="switchView('automation')"><span class="nav-left">Automation</span><span class="nav-badge">Rules</span></button>
-        <button class="nav-item" data-view="activity" onclick="switchView('activity')"><span class="nav-left">AI Activity</span><span class="nav-badge">Logs</span></button>
-        <button class="nav-item" data-view="settings" onclick="switchView('settings')"><span class="nav-left">Settings</span><span class="nav-badge">Prefs</span></button>
+        <div class="sidebar-label" data-i18n="workspace">WORKSPACE</div>
+        <button class="nav-item active" data-view="avatar" onclick="switchView('avatar')"><span class="nav-left" data-i18n="navAvatar">3D AI Manager</span><span class="nav-badge">Live</span></button>
+        <button class="nav-item" data-view="dashboard" onclick="switchView('dashboard')"><span class="nav-left" data-i18n="navDashboard">AI Dashboard</span><span class="nav-badge">KPIs</span></button>
+        <button class="nav-item" data-view="billing" onclick="switchView('billing')"><span class="nav-left" data-i18n="navBilling">Billing &amp; POS</span><span class="nav-badge">QR</span></button>
+        <button class="nav-item" data-view="inventory" onclick="switchView('inventory')"><span class="nav-left" data-i18n="navInventory">Inventory</span><span class="nav-badge">AI</span></button>
+        <button class="nav-item" data-view="customers" onclick="switchView('customers')"><span class="nav-left" data-i18n="navCustomers">Customers &amp; Udhaar</span><span class="nav-badge">DB</span></button>
+        <button class="nav-item" data-view="suppliers" onclick="switchView('suppliers')"><span class="nav-left" data-i18n="navSuppliers">Suppliers</span><span class="nav-badge">DB</span></button>
+        <button class="nav-item" data-view="expenses" onclick="switchView('expenses')"><span class="nav-left" data-i18n="navExpenses">Expenses</span><span class="nav-badge">DB</span></button>
+        <button class="nav-item" data-view="whatsapp" onclick="switchView('whatsapp')"><span class="nav-left" data-i18n="navWhatsapp">WhatsApp Connect</span><span class="nav-badge">WA</span></button>
+        <button class="nav-item" data-view="approvals" onclick="switchView('approvals')"><span class="nav-left" data-i18n="navApprovals">Approval Inbox</span><span class="nav-badge" id="side-app-badge">Gate</span></button>
+        <button class="nav-item" data-view="reports" onclick="switchView('reports')"><span class="nav-left" data-i18n="navReports">Sales &amp; Reports</span><span class="nav-badge">CSV</span></button>
+        <button class="nav-item" data-view="automation" onclick="switchView('automation')"><span class="nav-left" data-i18n="navAutomation">Automation</span><span class="nav-badge">Rules</span></button>
+        <button class="nav-item" data-view="activity" onclick="switchView('activity')"><span class="nav-left" data-i18n="navActivity">AI Activity</span><span class="nav-badge">Logs</span></button>
+        <button class="nav-item" data-view="settings" onclick="switchView('settings')"><span class="nav-left" data-i18n="navSettings">Settings</span><span class="nav-badge">Prefs</span></button>
       </aside>
 
-      <!-- MAIN STAGE -->
-      <main class="main-stage">
+      <main class="main-stage" id="main-stage">
         <!-- 1. 3D AI MANAGER -->
         <section id="view-avatar" class="avatar-stage-wrap">
           <div class="stage-hud-top">
@@ -79,23 +165,21 @@
               <button class="gender-btn active" id="gender-male" onclick="setAvatarGender('male')">Male</button>
               <button class="gender-btn" id="gender-female" onclick="setAvatarGender('female')">Female</button>
             </div>
-            <div class="stage-hint" id="drag-hud-hint">Drag to rotate · EN / HI / KN</div>
+            <div class="stage-hint" id="drag-hud-hint">Drag to rotate · EN / HI / KN / TA</div>
           </div>
 
           <div class="avatar-viewport" id="avatar-viewport" ondblclick="resetAvatarTilt()">
             <div class="avatar-3d-card" id="avatar-card">
-              <img id="avatar-img" class="avatar-3d-img" src="/avatars/male.jpg" alt="VyapaarAI 3D Shop Manager" />
+              <img id="avatar-img" class="avatar-3d-img" src="/avatars/male.jpg" alt="UDYAM 3D AI Manager" />
               <div class="avatar-ring"></div>
               <div class="avatar-caption">
                 <div>
                   <strong id="avatar-display-name">Aarav AI</strong>
-                  <span style="color:var(--muted);margin-left:6px" id="avatar-role-tag">Shop Copilot</span>
+                  <span style="color:var(--muted);margin-left:6px">UDYAM Copilot</span>
                 </div>
                 <div class="voice-wave" id="voice-wave">
-                  <span class="voice-bar"></span>
-                  <span class="voice-bar"></span>
-                  <span class="voice-bar"></span>
-                  <span class="voice-bar"></span>
+                  <span class="voice-bar"></span><span class="voice-bar"></span>
+                  <span class="voice-bar"></span><span class="voice-bar"></span>
                 </div>
               </div>
             </div>
@@ -103,55 +187,69 @@
 
           <div class="stage-reply-bar">
             <div class="quick-prompts">
-              <button class="prompt-chip" onclick="sendChat('Show today sales and dues')">Today's Sales</button>
-              <button class="prompt-chip" onclick="sendChat('Check low stock alerts')">Low Stock</button>
-              <button class="prompt-chip" onclick="sendChat('Bill 2 kg rice in cash')">Quick AI Bill</button>
-              <button class="prompt-chip" onclick="sendChat('Show business health score and leaks')">Health &amp; Leaks</button>
+              <button class="prompt-chip" onclick="sendChat('Show today sales and dues')" data-i18n="promptSales">Today's Sales</button>
+              <button class="prompt-chip" onclick="sendChat('Check low stock alerts')" data-i18n="promptStock">Low Stock</button>
+              <button class="prompt-chip" onclick="sendChat('Explain what is 1000 limit and rules')" data-i18n="prompt1000">Explain ₹1,000 Rule</button>
+              <button class="prompt-chip" onclick="sendChat('Send WhatsApp payment reminders')" data-i18n="promptWa">WhatsApp Reminders</button>
             </div>
-            <div class="stage-ai-reply hidden" id="stage-ai-reply"></div>
+            <div class="stage-ai-reply" id="stage-ai-reply">
+              <strong>UDYAM JARVIS:</strong> <span id="stage-welcome-text">Welcome! Click <b>JARVIS</b> for live two-way voice conversation, click <b>🔊 Read Screen</b> to hear any page aloud, or type any request below.</span>
+            </div>
           </div>
         </section>
 
-        <!-- 2. AI DASHBOARD -->
+        <!-- 2. AI DASHBOARD (WITH VISUAL CHARTS) -->
         <section id="view-dashboard" class="hidden">
           <div class="view-header">
             <div>
-              <div class="view-title">AI Business Dashboard</div>
-              <div class="view-sub" id="dash-shop-meta">Real-time KPIs &amp; AI briefing</div>
+              <div class="view-title" data-i18n="dashTitle">UDYAM AI Dashboard</div>
+              <div class="view-sub" id="dash-shop-meta">Real-time KPIs, Health Gauge &amp; Sales Chart</div>
             </div>
-            <button class="btn-primary btn-sm" onclick="loadAll()">Refresh Data</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn-sm" onclick="seedDemoDataNow()">✨ <span data-i18n="loadDemo">Demo Data</span></button>
+              <button class="btn-primary btn-sm" id="btn-refresh-dash" onclick="refreshAllWithFeedback()" data-i18n="refreshData">Refresh Data</button>
+            </div>
           </div>
 
           <div class="grid-4">
-            <div class="card"><div class="kpi-label">Today's Sales</div><div class="kpi-val" id="kpi-sales">₹0</div></div>
-            <div class="card"><div class="kpi-label">Money to Collect (Udhaar)</div><div class="kpi-val" id="kpi-dues" style="color:var(--amber)">₹0</div></div>
-            <div class="card"><div class="kpi-label">Low Stock Items</div><div class="kpi-val" id="kpi-low" style="color:var(--rose)">0</div></div>
-            <div class="card"><div class="kpi-label">Business Health Score</div><div class="kpi-val" id="kpi-health" style="color:var(--emerald)">--/100</div></div>
+            <div class="card"><div class="kpi-label" data-i18n="kpiSales">Today's Sales</div><div class="kpi-val" id="kpi-sales">₹0</div></div>
+            <div class="card"><div class="kpi-label" data-i18n="kpiDues">Money to Collect (Udhaar)</div><div class="kpi-val" id="kpi-dues" style="color:var(--gold)">₹0</div></div>
+            <div class="card"><div class="kpi-label" data-i18n="kpiLow">Low Stock Items</div><div class="kpi-val" id="kpi-low" style="color:var(--rose)">0</div></div>
+            <div class="card"><div class="kpi-label" data-i18n="kpiHealth">Business Health Score</div><div class="kpi-val" id="kpi-health" style="color:var(--emerald)">--/100</div></div>
           </div>
 
           <div class="grid-2">
             <div class="card">
               <div class="row-between" style="margin-bottom:8px">
-                <strong>Daily AI Briefing</strong>
-                <span class="badge badge-cyan">Live Insight</span>
+                <strong data-i18n="salesChartTitle">Sales &amp; Collection Visual</strong>
+                <span class="badge badge-ok">Live Chart</span>
               </div>
-              <p id="dash-briefing" style="font-size:13px;line-height:1.5;color:var(--muted)">Loading daily briefing...</p>
+              <div id="dash-chart-svg"></div>
             </div>
             <div class="card">
               <div class="row-between" style="margin-bottom:8px">
-                <strong>Weekly Coach Actions</strong>
-                <span class="badge badge-ok">Owner Plan</span>
+                <strong data-i18n="healthGaugeTitle">Business Health &amp; Daily Briefing</strong>
+                <span class="badge badge-warn">AI Insight</span>
               </div>
-              <div id="dash-coach" style="font-size:13px;color:var(--muted)">Loading recommendations...</div>
+              <div style="display:flex;align-items:center;gap:14px">
+                <div id="dash-ring-svg"></div>
+                <p id="dash-briefing" style="font-size:13px;line-height:1.5;color:var(--muted)">Loading daily briefing...</p>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="row-between" style="margin-bottom:8px">
-              <strong>Money Leak Detector</strong>
-              <button class="btn-sm" onclick="switchView('reports')">Full Reports →</button>
+          <div class="grid-2">
+            <div class="card">
+              <strong style="display:block;margin-bottom:8px" data-i18n="weeklyCoach">Weekly Coach Actions</strong>
+              <div id="dash-coach" style="font-size:13px;color:var(--muted)">Loading recommendations...</div>
             </div>
-            <div id="dash-leaks" style="font-size:13px;color:var(--muted)">No leaks detected.</div>
+            <div class="card">
+              <div class="row-between" style="margin-bottom:8px">
+                <strong data-i18n="moneyLeaks">Money Leak Detector</strong>
+                <button class="btn-sm" onclick="switchView('reports')">Reports →</button>
+              </div>
+              <div id="dash-leaks" style="font-size:13px;color:var(--muted)">No leaks detected.</div>
+            </div>
           </div>
         </section>
 
@@ -159,26 +257,38 @@
         <section id="view-billing" class="hidden">
           <div class="view-header">
             <div>
-              <div class="view-title">Billing &amp; POS</div>
-              <div class="view-sub">Create GST bills, UPI QR invoices, and deduct stock automatically</div>
+              <div class="view-title" data-i18n="billingTitle">Billing &amp; POS</div>
+              <div class="view-sub">Add products, build GST invoices, collect UPI/Cash/Udhaar, and download PDF</div>
             </div>
-            <button class="btn-primary btn-sm" onclick="toggleQuickAddBill()">+ Add Item</button>
+            <button class="btn-primary btn-sm" onclick="toggleQuickAddBill()">+ <span data-i18n="addItem">Add Item</span></button>
           </div>
 
-          <div id="bill-quick-add" class="card hidden">
-            <strong style="display:block;margin-bottom:10px">Quick Add Shop Item</strong>
+          <div id="bill-quick-add" class="card">
+            <strong style="display:block;margin-bottom:10px" data-i18n="quickAddTitle">Add Shop Item / Service to Catalog</strong>
             <div class="form-grid">
-              <input id="bq-name" placeholder="Item Name (e.g. Basmati Rice)" />
-              <input id="bq-price" type="number" step="0.01" placeholder="Price ₹" />
-              <input id="bq-stock" type="number" step="0.01" value="10" placeholder="Opening Stock" />
-              <select id="bq-unit">
-                <option value="kg">kg</option>
-                <option value="pcs">pcs / piece</option>
-                <option value="litre">litre</option>
-                <option value="pack">pack</option>
-              </select>
+              <div class="field-group">
+                <label class="field-label">Item / Service Name</label>
+                <input id="bq-name" placeholder="e.g. Wheat Flour / Haircut / Medicine" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Unit Price (₹)</label>
+                <input id="bq-price" type="number" step="0.01" placeholder="e.g. 100" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Opening Stock Qty</label>
+                <input id="bq-stock" type="number" step="0.01" value="10" placeholder="10" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Unit</label>
+                <select id="bq-unit">
+                  <option value="kg">kg</option>
+                  <option value="pcs">pcs / piece</option>
+                  <option value="litre">litre</option>
+                  <option value="pack">pack</option>
+                </select>
+              </div>
             </div>
-            <button class="btn-primary" style="width:100%" onclick="quickAddFromBill()">Save Item &amp; Add to Catalog</button>
+            <button class="btn-primary" id="btn-save-bill-item" style="width:100%" onclick="quickAddFromBill()" data-i18n="saveAddCatalog">Save Item &amp; Add to Catalog</button>
           </div>
 
           <div class="grid-2">
@@ -187,13 +297,15 @@
                 <strong>1. Select Items to Bill</strong>
                 <span class="badge badge-cyan" id="pos-item-count">0 items</span>
               </div>
-              <div id="pos-product-list" style="max-height:300px;overflow-y:auto">Loading products...</div>
+              <div id="pos-product-list" style="max-height:300px;overflow-y:auto">No items yet.</div>
             </div>
 
             <div class="card">
               <strong style="display:block;margin-bottom:8px">2. Payment &amp; Generate Bill</strong>
-              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px">Customer (Optional for Cash/UPI, recommended for Udhaar)</label>
-              <select id="bill-customer-select"><option value="">Walk-in Customer</option></select>
+              <div class="field-group">
+                <label class="field-label">Customer (Select for Udhaar or WhatsApp Receipt)</label>
+                <select id="bill-customer-select"><option value="">Walk-in Customer</option></select>
+              </div>
               <div class="pay-pills">
                 <button class="pay-pill active" id="pay-cash" onclick="setPayMethod('cash')">Cash</button>
                 <button class="pay-pill" id="pay-upi" onclick="setPayMethod('upi')">UPI QR</button>
@@ -216,8 +328,8 @@
         <section id="view-inventory" class="hidden">
           <div class="view-header">
             <div>
-              <div class="view-title">Inventory &amp; Stock Watch</div>
-              <div class="view-sub">Manage SKUs, multi-unit pricing, expiry dates, and reorder thresholds</div>
+              <div class="view-title" data-i18n="invTitle">Inventory &amp; Stock Watch</div>
+              <div class="view-sub">Manage catalog items across any business category</div>
             </div>
             <div style="display:flex;gap:6px">
               <button class="btn-sm" onclick="filterInventory('all')">All</button>
@@ -228,76 +340,78 @@
           </div>
 
           <div class="card">
-            <strong style="display:block;margin-bottom:10px">Add Product</strong>
+            <strong style="display:block;margin-bottom:10px">Add Product / Service</strong>
             <div class="form-grid">
-              <input id="inv-name" placeholder="Product Name" />
-              <input id="inv-price" type="number" step="0.01" placeholder="Selling Price ₹" />
-              <input id="inv-cost" type="number" step="0.01" placeholder="Cost Price ₹ (optional)" />
-              <input id="inv-stock" type="number" step="0.01" placeholder="Stock Qty" value="10" />
-              <select id="inv-unit">
-                <option value="kg">kg</option>
-                <option value="pcs">pcs</option>
-                <option value="litre">litre</option>
-                <option value="pack">pack</option>
-              </select>
-              <input id="inv-gst" type="number" step="0.5" placeholder="GST %" value="0" />
+              <div class="field-group"><label class="field-label">Name</label><input id="inv-name" placeholder="Product Name" /></div>
+              <div class="field-group"><label class="field-label">Selling Price (₹)</label><input id="inv-price" type="number" step="0.01" placeholder="100" /></div>
+              <div class="field-group"><label class="field-label">Cost Price (₹)</label><input id="inv-cost" type="number" step="0.01" placeholder="75" /></div>
+              <div class="field-group"><label class="field-label">Stock Qty</label><input id="inv-stock" type="number" step="0.01" value="10" /></div>
+              <div class="field-group"><label class="field-label">Unit</label><select id="inv-unit"><option value="kg">kg</option><option value="pcs">pcs</option><option value="litre">litre</option><option value="pack">pack</option></select></div>
+              <div class="field-group"><label class="field-label">GST %</label><input id="inv-gst" type="number" step="0.5" value="0" /></div>
             </div>
             <button class="btn-primary" onclick="submitAddProduct()">+ Add Product to Inventory</button>
           </div>
-
-          <div class="card">
-            <div id="inv-table-wrap">No products yet.</div>
-          </div>
+          <div class="card"><div id="inv-table-wrap">No products yet.</div></div>
         </section>
 
         <!-- 5. CUSTOMERS & UDHAAR -->
         <section id="view-customers" class="hidden">
           <div class="view-header">
             <div>
-              <div class="view-title">Customers &amp; Udhaar Ledger</div>
-              <div class="view-sub">Track WhatsApp consent, trust scores, and payment reminders</div>
+              <div class="view-title" data-i18n="custTitle">Customers &amp; Udhaar Credit Ledger</div>
+              <div class="view-sub">Manage customer WhatsApp opt-in, trust scores, and maximum Udhaar credit limit</div>
             </div>
+            <button class="btn-sm" onclick="sendChat('Explain what is 1000 credit limit in Customers')">? Explain ₹1,000 Limit</button>
           </div>
+
+          <div class="info-banner">
+            <strong>What is the ₹1,000 value below?</strong> It is the customer's <b>Max Udhaar (Credit Limit in ₹)</b> — the highest unpaid balance that customer is allowed to hold at one time before UDYAM warns you.
+          </div>
+
           <div class="card">
             <div class="form-grid">
-              <input id="cust-name" placeholder="Customer Name" />
-              <input id="cust-phone" placeholder="Phone (+91...)" />
-              <input id="cust-credit" type="number" step="100" placeholder="Credit Limit ₹ (e.g. 2000)" value="2000" />
+              <div class="field-group">
+                <label class="field-label">Customer Full Name</label>
+                <input id="cust-name" placeholder="e.g. Ramesh Sharma" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">WhatsApp Phone Number</label>
+                <input id="cust-phone" placeholder="+91 98765 43210" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Max Udhaar / Credit Limit (₹)</label>
+                <input id="cust-credit" type="number" step="100" value="1000" placeholder="1000" />
+                <span class="field-hint">Max unpaid credit allowed (e.g. ₹1,000)</span>
+              </div>
             </div>
-            <button class="btn-primary" onclick="addCustomer()">+ Add Customer (WhatsApp Opt-In)</button>
+            <button class="btn-primary" id="btn-add-cust" onclick="addCustomer()">+ Add Customer (WhatsApp Opt-In)</button>
           </div>
-          <div class="card">
-            <div id="cust-list">No customers yet.</div>
-          </div>
+          <div class="card"><div id="cust-list">No customers yet.</div></div>
         </section>
 
         <!-- 6. SUPPLIERS & POs -->
         <section id="view-suppliers" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">Suppliers &amp; Purchase Orders</div>
-              <div class="view-sub">Manage distributors, create draft POs, and receive incoming stock</div>
-            </div>
+            <div><div class="view-title" data-i18n="supTitle">Suppliers &amp; Purchase Orders</div><div class="view-sub">Create orders and receive incoming stock automatically</div></div>
           </div>
           <div class="grid-2">
             <div class="card">
               <strong style="display:block;margin-bottom:10px">Add Supplier</strong>
               <div class="form-grid">
-                <input id="sup-name" placeholder="Distributor Name" />
-                <input id="sup-phone" placeholder="Phone (+91...)" />
-                <input id="sup-lead" type="number" value="2" placeholder="Lead Days" />
+                <div class="field-group"><label class="field-label">Distributor Name</label><input id="sup-name" placeholder="Distributor Name" /></div>
+                <div class="field-group"><label class="field-label">Phone</label><input id="sup-phone" placeholder="+91..." /></div>
+                <div class="field-group"><label class="field-label">Lead Time (Days)</label><input id="sup-lead" type="number" value="2" /></div>
               </div>
               <button class="btn-primary" onclick="addSupplier()">Save Supplier</button>
               <div id="sup-list" style="margin-top:12px">No suppliers yet.</div>
             </div>
-
             <div class="card">
               <strong style="display:block;margin-bottom:10px">Create Purchase Order</strong>
-              <select id="po-supplier-select"><option value="">Select Supplier</option></select>
-              <select id="po-product-select"><option value="">Select Product</option></select>
+              <div class="field-group"><label class="field-label">Supplier</label><select id="po-supplier-select"><option value="">Select Supplier</option></select></div>
+              <div class="field-group"><label class="field-label">Product</label><select id="po-product-select"><option value="">Select Product</option></select></div>
               <div class="form-grid">
-                <input id="po-qty" type="number" value="20" placeholder="Qty" />
-                <input id="po-cost" type="number" value="50" placeholder="Unit Cost ₹" />
+                <div class="field-group"><label class="field-label">Order Qty</label><input id="po-qty" type="number" value="20" /></div>
+                <div class="field-group"><label class="field-label">Unit Cost (₹)</label><input id="po-cost" type="number" value="50" /></div>
               </div>
               <button class="btn-primary" onclick="createPO()">Create Draft PO</button>
               <div id="po-list" style="margin-top:12px">No purchase orders yet.</div>
@@ -308,135 +422,125 @@
         <!-- 7. EXPENSES -->
         <section id="view-expenses" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">Shop Expenses</div>
-              <div class="view-sub">Track rent, electricity, transport, and staff payouts for accurate P&amp;L</div>
-            </div>
+            <div><div class="view-title" data-i18n="expTitle">Business Expenses</div><div class="view-sub">Track rent, power, delivery, and salaries</div></div>
           </div>
           <div class="card">
             <div class="form-grid">
-              <select id="exp-cat">
-                <option value="rent">Shop Rent</option>
-                <option value="electricity">Electricity / Utilities</option>
-                <option value="transport">Delivery / Transport</option>
-                <option value="staff">Staff Salary</option>
-                <option value="other">Miscellaneous</option>
-              </select>
-              <input id="exp-amt" type="number" step="1" placeholder="Amount ₹" />
-              <input id="exp-notes" placeholder="Notes (optional)" />
+              <div class="field-group"><label class="field-label">Category</label><select id="exp-cat"><option value="rent">Shop Rent</option><option value="electricity">Electricity</option><option value="transport">Transport</option><option value="staff">Staff Salary</option><option value="other">Other</option></select></div>
+              <div class="field-group"><label class="field-label">Amount (₹)</label><input id="exp-amt" type="number" step="1" placeholder="1500" /></div>
+              <div class="field-group"><label class="field-label">Notes</label><input id="exp-notes" placeholder="Optional note" /></div>
             </div>
             <button class="btn-primary" onclick="addExpense()">Record Expense</button>
           </div>
-          <div class="card">
-            <div id="exp-list">No expenses recorded yet.</div>
-          </div>
+          <div class="card"><div id="exp-list">No expenses recorded yet.</div></div>
         </section>
 
-        <!-- 8. WHATSAPP CONNECT -->
+        <!-- 8. WHATSAPP CONNECT & OUTBOX -->
         <section id="view-whatsapp" class="hidden">
           <div class="view-header">
             <div>
-              <div class="view-title">WhatsApp Business Connect</div>
-              <div class="view-sub">Pair your real WhatsApp number and send bills or payment reminders</div>
+              <div class="view-title" data-i18n="waTitle">WhatsApp Business Connect &amp; Agent Outbox</div>
+              <div class="view-sub">Link your WhatsApp number so UDYAM AI can send bills and Udhaar reminders directly</div>
             </div>
-            <button class="btn-sm" onclick="openHelpModal()">? Setup Guide</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn-sm" onclick="openHelpModal()">? Setup Guide</button>
+              <button class="btn-primary btn-sm" onclick="triggerAiUdhaarReminders()">🤖 AI: Send Udhaar Reminders</button>
+            </div>
           </div>
 
           <div class="grid-2">
             <div class="card">
-              <strong style="display:block;margin-bottom:8px">Connect Your WhatsApp Number</strong>
-              <p class="view-sub" style="margin-bottom:10px">No API tokens needed — link your owner WhatsApp number for direct customer messaging.</p>
-              <input id="wa-number" placeholder="+91 98765 43210" />
+              <strong style="display:block;margin-bottom:8px">1. Connect Your Shop WhatsApp Number</strong>
+              <div class="field-group">
+                <label class="field-label">Owner WhatsApp Number (with country code)</label>
+                <input id="wa-number" placeholder="+91 98765 43210" />
+              </div>
               <button class="btn-primary" onclick="saveWhatsapp()">Connect WhatsApp Number</button>
-              <div id="wa-status" class="badge badge-cyan" style="margin-top:10px">Not connected yet</div>
+              <div id="wa-status" class="badge badge-warn" style="margin-top:10px">Checking connection...</div>
             </div>
 
             <div class="card">
-              <strong style="display:block;margin-bottom:8px">Send Customer Message / Reminder</strong>
-              <select id="wa-customer-select"><option value="">Select Opted-In Customer</option></select>
-              <textarea id="wa-msg-text" rows="3" placeholder="Namaste! Gentle reminder for your pending bill..." style="width:100%;margin-bottom:10px"></textarea>
-              <button class="btn-primary" onclick="sendWhatsappMsg()">Send WhatsApp Message</button>
+              <strong style="display:block;margin-bottom:8px">2. Send Message or Payment Link</strong>
+              <div class="field-group"><label class="field-label">Customer</label><select id="wa-customer-select"><option value="">Select Opted-In Customer</option></select></div>
+              <div class="field-group"><label class="field-label">Message Content</label><textarea id="wa-msg-text" rows="3" placeholder="Namaste! Gentle reminder for your pending bill..."></textarea></div>
+              <button class="btn-primary" onclick="sendWhatsappMsg()">Send via WhatsApp Agent</button>
             </div>
+          </div>
+
+          <div class="card">
+            <div class="row-between" style="margin-bottom:10px">
+              <strong>Live WhatsApp Agent Outbox (Click "Open WhatsApp" to launch real chat)</strong>
+              <button class="btn-sm" onclick="loadAll()">Refresh Outbox</button>
+            </div>
+            <div id="wa-outbox-list">No WhatsApp messages yet.</div>
           </div>
         </section>
 
         <!-- 9. APPROVAL INBOX -->
         <section id="view-approvals" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">AI Approval Inbox (Human-in-the-Loop Gate)</div>
-              <div class="view-sub">High-risk AI proposals wait here for owner approval before execution</div>
-            </div>
+            <div><div class="view-title" data-i18n="appTitle">AI Approval Inbox (Human-in-the-Loop Gate)</div><div class="view-sub">Review AI proposals exceeding your safety limit before execution</div></div>
             <button class="btn-sm" onclick="loadAll()">Refresh Inbox</button>
           </div>
-          <div class="card">
-            <div id="approvals-list">No pending approvals.</div>
-          </div>
+          <div class="card"><div id="approvals-list">No pending approvals.</div></div>
         </section>
 
         <!-- 10. SALES & REPORTS -->
         <section id="view-reports" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">Sales, P&amp;L &amp; Tax Exports</div>
-              <div class="view-sub">Download GSTR-1 CSV, Loan-Ready PDF, or query your database safely</div>
-            </div>
+            <div><div class="view-title" data-i18n="repTitle">Sales, P&amp;L &amp; Tax Exports</div><div class="view-sub">Download GSTR-1 CSV, Loan-Ready PDF, or query your database</div></div>
             <div style="display:flex;gap:8px">
               <button class="btn-sm" onclick="downloadReport('/reports/gst-csv', 'UDYAM_GST_Summary.csv')">Download GST CSV</button>
               <button class="btn-primary btn-sm" onclick="downloadReport('/reports/loan-ready-pdf', 'UDYAM_Loan_Summary.pdf')">Download Loan PDF</button>
             </div>
           </div>
-
-          <div class="grid-4" id="pnl-cards">
+          <div class="grid-4">
             <div class="card"><div class="kpi-label">30d Revenue</div><div class="kpi-val" id="rep-rev">₹0</div></div>
             <div class="card"><div class="kpi-label">30d COGS</div><div class="kpi-val" id="rep-cogs">₹0</div></div>
             <div class="card"><div class="kpi-label">30d Expenses</div><div class="kpi-val" id="rep-exp">₹0</div></div>
             <div class="card"><div class="kpi-label">Net Profit</div><div class="kpi-val" id="rep-net" style="color:var(--emerald)">₹0</div></div>
           </div>
-
           <div class="card">
-            <div class="row-between" style="margin-bottom:8px">
-              <strong>Ask Your Data (Read-Only SQL)</strong>
-              <button class="btn-sm" onclick="createAccLink()">Generate Accountant Share Link</button>
-            </div>
-            <div style="display:flex;gap:8px">
-              <input id="sql-query" value="SELECT name, price, stock_qty FROM products LIMIT 10" />
-              <button class="btn-primary btn-sm" style="white-space:nowrap" onclick="runAskSql()">Run Query</button>
-            </div>
+            <div class="row-between" style="margin-bottom:8px"><strong>Ask Your Data (Read-Only SQL)</strong><button class="btn-sm" onclick="createAccLink()">Generate Accountant Share Link</button></div>
+            <div style="display:flex;gap:8px"><input id="sql-query" value="SELECT name, price, stock_qty FROM products LIMIT 10" /><button class="btn-primary btn-sm" style="white-space:nowrap" onclick="runAskSql()">Run Query</button></div>
             <div id="sql-result" style="margin-top:10px;font-size:12.5px;overflow-x:auto"></div>
-            <div id="acc-link-out" style="margin-top:8px;font-size:12px;color:var(--cyan)"></div>
+            <div id="acc-link-out" style="margin-top:8px;font-size:12px;color:var(--gold)"></div>
           </div>
         </section>
 
-        <!-- 11. AUTOMATION -->
+        <!-- 11. AUTOMATION RULES -->
         <section id="view-automation" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">Automation Rules &amp; Proactive Jobs</div>
-              <div class="view-sub">Configure AI autonomy guardrails or run proactive checks on demand</div>
-            </div>
+            <div><div class="view-title" data-i18n="autoTitle">Automation Rules &amp; Proactive Jobs</div><div class="view-sub">Set AI auto-approval spending limits and run proactive checks</div></div>
+            <button class="btn-sm" onclick="sendChat('Explain what is 1000 limit and automation rules')">? What is ₹1,000 Limit</button>
           </div>
-
+          <div class="info-banner">
+            <strong>What is the ₹1,000 Auto-Approve Limit?</strong> It sets the maximum rupee amount (e.g. <b>₹1,000</b>) that UDYAM AI is trusted to handle automatically for that action. Any AI task above your limit pauses safely in the <b>Approval Inbox</b> until you approve it.
+          </div>
           <div class="grid-2">
             <div class="card">
-              <strong style="display:block;margin-bottom:10px">AI Guardrail Controls</strong>
               <div class="row-between" style="margin-bottom:12px">
-                <span>Master AI Kill Switch</span>
+                <strong>AI Guardrail Controls</strong>
                 <button class="btn-sm" id="ai-pause-btn" onclick="toggleAiPause()">Pause AI</button>
               </div>
               <div class="form-grid">
-                <select id="rule-action">
-                  <option value="create_invoice_from_names">Auto-Create Invoice</option>
-                  <option value="check_stock">Check Stock Alerts</option>
-                  <option value="get_sales_summary">Sales Summary Readout</option>
-                  <option value="remember">Remember Shop Note</option>
-                </select>
-                <input id="rule-limit" type="number" value="1000" placeholder="Auto Limit ₹" />
+                <div class="field-group">
+                  <label class="field-label">AI Action Type</label>
+                  <select id="rule-action">
+                    <option value="create_invoice_from_names">Auto-Create Invoice</option>
+                    <option value="check_stock">Check Stock Alerts</option>
+                    <option value="get_sales_summary">Sales Summary Readout</option>
+                    <option value="remember">Remember Shop Note</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">AI Auto-Approve Max Limit (₹)</label>
+                  <input id="rule-limit" type="number" value="1000" placeholder="1000" />
+                </div>
               </div>
               <button class="btn-primary" onclick="saveAutonomyRule()">Save Autonomy Rule</button>
               <div id="rules-list" style="margin-top:12px">No custom autonomy rules yet.</div>
             </div>
-
             <div class="card">
               <strong style="display:block;margin-bottom:10px">Run Proactive Jobs Now</strong>
               <div style="display:grid;gap:8px">
@@ -445,7 +549,7 @@
                 <button onclick="runJob('weekly_coach')">Generate Weekly Coach</button>
                 <button onclick="runJob('promise_reminders')">Check Payment Promise Reminders</button>
               </div>
-              <div id="job-output" style="margin-top:10px;font-size:12.5px;color:var(--cyan)"></div>
+              <div id="job-output" style="margin-top:10px;font-size:12.5px;color:var(--gold)"></div>
             </div>
           </div>
         </section>
@@ -453,54 +557,45 @@
         <!-- 12. AI ACTIVITY -->
         <section id="view-activity" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">AI Activity &amp; Tamper-Evident Audit Log</div>
-              <div class="view-sub">Inspect every AI tool call, undoable action, and security event</div>
-            </div>
+            <div><div class="view-title" data-i18n="actTitle">AI Activity &amp; Audit Log</div><div class="view-sub">Inspect AI actions, undoable bills, and tamper-evident trail</div></div>
             <button class="btn-sm" onclick="loadActivity()">Refresh Logs</button>
           </div>
           <div class="grid-2">
-            <div class="card">
-              <strong style="display:block;margin-bottom:10px">Recent Executed AI Actions</strong>
-              <div id="executed-actions-list">Loading...</div>
-            </div>
-            <div class="card">
-              <strong style="display:block;margin-bottom:10px">Audit Trail</strong>
-              <div id="audit-log-list">Loading...</div>
-            </div>
+            <div class="card"><strong style="display:block;margin-bottom:10px">Executed AI Actions</strong><div id="executed-actions-list">Loading...</div></div>
+            <div class="card"><strong style="display:block;margin-bottom:10px">Audit Trail</strong><div id="audit-log-list">Loading...</div></div>
           </div>
         </section>
 
-        <!-- 13. SETTINGS -->
+        <!-- 13. SETTINGS (PROPER VERTICAL FIELD LAYOUT) -->
         <section id="view-settings" class="hidden">
           <div class="view-header">
-            <div>
-              <div class="view-title">Shop &amp; Platform Settings</div>
-              <div class="view-sub">Configure business profile, Supabase / LLM status, and account</div>
-            </div>
+            <div><div class="view-title" data-i18n="setTitle">Business &amp; Platform Settings</div><div class="view-sub">Configure your business category, UPI ID, limits, and cloud sync</div></div>
           </div>
           <div class="grid-2">
             <div class="card">
-              <strong style="display:block;margin-bottom:10px">Business Profile</strong>
-              <label class="view-sub">Shop Name</label>
-              <input id="set-biz-name" placeholder="Shop Name" />
-              <label class="view-sub">Business Category</label>
-              <select id="set-biz-type">
-                <option value="kirana">Kirana / Grocery Store</option>
-                <option value="pharmacy">Pharmacy / Medical</option>
-                <option value="restaurant">Restaurant / Cafe</option>
-                <option value="salon">Salon / Beauty</option>
-                <option value="boutique">Boutique / Retail</option>
-              </select>
-              <label class="view-sub">UPI ID (for Invoice QR)</label>
-              <input id="set-upi" placeholder="myshop@okaxis" />
-              <label class="view-sub">Daily AI Spend Limit (₹)</label>
-              <input id="set-spend-limit" type="number" value="5000" />
+              <strong style="display:block;margin-bottom:12px">Business Profile</strong>
+              <div class="field-group"><label class="field-label">Business / Shop Name</label><input id="set-biz-name" placeholder="My UDYAM Business" /></div>
+              <div class="field-group">
+                <label class="field-label">Business Category</label>
+                <select id="set-biz-type">
+                  <option value="kirana">Kirana / Grocery Store</option>
+                  <option value="pharmacy">Pharmacy / Medical</option>
+                  <option value="restaurant">Restaurant / Cafe</option>
+                  <option value="salon">Salon / Beauty</option>
+                  <option value="boutique">Boutique / Apparel</option>
+                  <option value="electronics">Electronics / Mobile</option>
+                  <option value="hardware">Hardware / Building</option>
+                  <option value="stationery">Stationery / Books</option>
+                  <option value="wholesale">Wholesale / Distributor</option>
+                  <option value="general">General Retail &amp; Services</option>
+                </select>
+              </div>
+              <div class="field-group"><label class="field-label">UPI ID (Printed on Invoice QR)</label><input id="set-upi" placeholder="myshop@okaxis" /></div>
+              <div class="field-group"><label class="field-label">Daily AI Spend Limit (₹)</label><input id="set-spend-limit" type="number" value="5000" /></div>
               <button class="btn-primary" onclick="saveBusinessSettings()">Save Shop Settings</button>
             </div>
-
             <div class="card">
-              <strong style="display:block;margin-bottom:10px">Backend &amp; Integrations Status</strong>
+              <strong style="display:block;margin-bottom:12px">Backend &amp; Integrations Status</strong>
               <div id="deps-status-list" style="display:grid;gap:8px;font-size:13px">Checking...</div>
               <hr style="border-color:var(--border);margin:14px 0" />
               <button class="btn-danger" style="width:100%;padding:10px" onclick="logout()">Sign Out of Current Account</button>
@@ -509,131 +604,64 @@
         </section>
       </main>
 
-      <!-- RIGHT COLLAPSIBLE AI PANEL -->
+      <!-- RIGHT AI PANEL -->
       <aside class="ai-panel hidden" id="ai-panel">
         <div class="ai-panel-head">
-          <div>
-            <strong style="font-size:13px">VyapaarAI Stream</strong>
-            <div class="view-sub" id="ai-panel-uid">Copilot Ready</div>
-          </div>
+          <div><strong style="font-size:13px">UDYAM AI Stream</strong><div class="view-sub" id="ai-panel-uid">Copilot Ready</div></div>
           <button class="btn-sm" onclick="toggleAiPanel()">✕</button>
         </div>
-        <div class="ai-panel-log" id="ai-panel-log">
-          <div class="msg-bubble msg-ai">Namaste! Ask me to generate bills, check low stock, add products, or analyze profits.</div>
-        </div>
+        <div class="ai-panel-log" id="ai-panel-log"><div class="msg-bubble msg-ai">Namaste! Ask me to generate bills, check low stock, explain ₹1,000 limits, or send WhatsApp reminders.</div></div>
         <div class="ai-steps-bar" id="ai-steps-bar"></div>
       </aside>
     </div>
 
-    <!-- BOTTOM COMMAND BAR -->
+    <!-- BOTTOM COMMAND DOCK -->
     <footer class="bottom-bar">
-      <button class="issue-pill" id="bottom-issue-pill" onclick="openDiagnosticsModal()">
-        <span id="issue-dot">●</span> <span id="issue-label">Checking...</span>
-      </button>
-      <button class="speak-btn" id="mic-btn" onclick="toggleVoiceInput()">🎙 Speak</button>
-      <input id="cmd-input" class="cmd-input" placeholder="Ask VyapaarAI in English, हिन्दी, or ಕನ್ನಡ..." onkeydown="if(event.key==='Enter')sendChat()" />
-      <button class="btn-primary" style="padding:9px 18px" onclick="sendChat()">Ask AI</button>
+      <button class="issue-pill" id="bottom-issue-pill" onclick="openDiagnosticsModal()"><span id="issue-dot">●</span> <span id="issue-label">Checking...</span></button>
+      <button class="speak-btn" onclick="readScreenAloud()" title="Read current screen summary aloud">🔊 <span data-i18n="readScreen">Read Screen</span></button>
+      <button class="speak-btn" id="mic-btn" onclick="toggleVoiceInput()">🎙 <span data-i18n="speakBtn">Speak</span></button>
+      <input id="cmd-input" class="cmd-input" placeholder="Ask UDYAM AI in English, हिन्दी, ಕನ್ನಡ or தமிழ்..." onkeydown="if(event.key==='Enter')sendChat()" />
+      <button class="btn-primary" style="padding:9px 18px" onclick="sendChat()" data-i18n="askAiBtn">Ask AI</button>
     </footer>
-  </div>
-
-  <!-- AUTH MODAL (Supabase Email + Google OAuth + Instant Demo) -->
-  <div id="auth-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="row-between" style="margin-bottom:10px">
-        <div>
-          <strong style="font-size:17px">Sign In to BizPilot AI</strong>
-          <div class="view-sub">Supabase Auth + Persistent Cloud Shop</div>
-        </div>
-        <button class="btn-sm" onclick="closeAuthModal()">✕</button>
-      </div>
-      <div class="auth-tab-row">
-        <button class="auth-tab-btn active" id="auth-tab-signup" onclick="setAuthMode(false)">Create Account</button>
-        <button class="auth-tab-btn" id="auth-tab-login" onclick="setAuthMode(true)">Login</button>
-      </div>
-      <div id="auth-signup-fields">
-        <div class="form-grid">
-          <input id="auth-owner" placeholder="Owner Name" value="Ameet" />
-          <input id="auth-bname" placeholder="Shop Name" value="My UDYAM Shop" />
-          <select id="auth-btype">
-            <option value="kirana">Kirana / Grocery Store</option>
-            <option value="pharmacy">Pharmacy / Medical</option>
-            <option value="restaurant">Restaurant / Cafe</option>
-            <option value="salon">Salon / Beauty</option>
-            <option value="boutique">Boutique / Retail</option>
-          </select>
-          <select id="auth-lang">
-            <option value="en">English</option>
-            <option value="hi">Hindi (हिन्दी)</option>
-            <option value="kn">Kannada (ಕನ್ನಡ)</option>
-            <option value="ta">Tamil (தமிழ்)</option>
-          </select>
-        </div>
-      </div>
-      <input id="auth-email" type="email" placeholder="Email Address" />
-      <input id="auth-pass" type="password" placeholder="Password (min 6 chars)" />
-      <p id="auth-err" style="color:#f87171;font-size:12.5px;min-height:18px;margin-bottom:6px"></p>
-      <button class="btn-primary" style="width:100%" id="auth-submit-btn" onclick="submitEmailAuth()">Create Account &amp; Enter Workspace</button>
-      <button class="btn-google" onclick="startGoogleSignIn()">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.6-5 6.8-5z"/></svg>
-        Sign in with Google
-      </button>
-      <button style="width:100%;margin-top:8px;padding:9px" onclick="demoLogin()">Instant Demo Shop Access</button>
-    </div>
   </div>
 
   <!-- CUSTOMIZE AVATAR MODAL -->
   <div id="avatar-modal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <div class="row-between" style="margin-bottom:12px">
-        <strong style="font-size:16px">Customize 3D AI Manager</strong>
-        <button class="btn-sm" onclick="closeAvatarModal()">✕</button>
+      <div class="row-between" style="margin-bottom:12px"><strong style="font-size:16px">Customize 3D AI Manager</strong><button class="btn-sm" onclick="closeAvatarModal()">✕</button></div>
+      <div class="field-group"><label class="field-label">Avatar Persona</label>
+        <div class="gender-switch" style="width:100%"><button class="gender-btn" style="flex:1" id="mod-male" onclick="setAvatarGender('male')">Male (Aarav)</button><button class="gender-btn" style="flex:1" id="mod-female" onclick="setAvatarGender('female')">Female (Diya)</button></div>
       </div>
-      <label class="view-sub">Avatar Persona</label>
-      <div class="gender-switch" style="width:100%;margin:6px 0 12px">
-        <button class="gender-btn" style="flex:1" id="mod-male" onclick="setAvatarGender('male')">Male (Aarav)</button>
-        <button class="gender-btn" style="flex:1" id="mod-female" onclick="setAvatarGender('female')">Female (Diya)</button>
+      <div class="field-group"><label class="field-label">Custom Assistant Name</label><input id="av-custom-name" value="Aarav AI" onchange="updateAvatarSettings()" /></div>
+      <div class="field-group"><label class="field-label">Studio Aura Glow</label>
+        <select id="av-aura-color" onchange="updateAvatarSettings()">
+          <option value="rgba(245, 158, 11, 0.35)">Royal Gold (UDYAM)</option>
+          <option value="rgba(129, 140, 248, 0.38)">Indigo Nebula</option>
+          <option value="rgba(16, 185, 129, 0.35)">Emerald Mint</option>
+          <option value="rgba(244, 63, 94, 0.35)">Coral Rose</option>
+        </select>
       </div>
-      <label class="view-sub">Custom Assistant Name</label>
-      <input id="av-custom-name" value="Aarav AI" onchange="updateAvatarSettings()" />
-      <label class="view-sub">Studio Aura Glow Color</label>
-      <select id="av-aura-color" onchange="updateAvatarSettings()">
-        <option value="rgba(34, 211, 238, 0.35)">Electric Cyan (JARVIS)</option>
-        <option value="rgba(16, 185, 129, 0.35)">Emerald Mint</option>
-        <option value="rgba(245, 158, 11, 0.38)">Marigold Amber</option>
-        <option value="rgba(99, 102, 241, 0.4)">Indigo Glow</option>
-      </select>
-      <label class="view-sub">Voice Output Mode</label>
-      <select id="av-voice-mode" onchange="updateAvatarSettings()">
-        <option value="Browser HD">Browser HD (Web Speech)</option>
-        <option value="Muted">Text Only (Muted)</option>
-      </select>
-      <button class="btn-primary" style="width:100%;margin-top:8px" onclick="closeAvatarModal()">Apply Customization</button>
+      <div class="field-group"><label class="field-label">Voice Output Mode</label><select id="av-voice-mode" onchange="updateAvatarSettings()"><option value="Browser HD">Browser HD (Web Speech)</option><option value="Muted">Text Only (Muted)</option></select></div>
+      <button class="btn-primary" style="width:100%" onclick="closeAvatarModal()">Apply Customization</button>
     </div>
   </div>
 
-  <!-- DIAGNOSTICS / ISSUE MODAL -->
+  <!-- DIAGNOSTICS MODAL -->
   <div id="diag-modal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <div class="row-between" style="margin-bottom:10px">
-        <strong style="font-size:16px">System &amp; Database Diagnostics</strong>
-        <button class="btn-sm" onclick="closeDiagModal()">✕</button>
-      </div>
-      <div id="diag-body" style="font-size:13px;line-height:1.55">Checking dependencies...</div>
+      <div class="row-between" style="margin-bottom:10px"><strong style="font-size:16px">System &amp; Cloud Sync Diagnostics</strong><button class="btn-sm" onclick="closeDiagModal()">✕</button></div>
+      <div id="diag-body" style="font-size:13px;line-height:1.55">Checking...</div>
     </div>
   </div>
 
   <!-- WHATSAPP HELP MODAL -->
   <div id="help-modal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <div class="row-between" style="margin-bottom:10px">
-        <strong style="font-size:16px">How to Connect WhatsApp</strong>
-        <button class="btn-sm" onclick="closeHelpModal()">✕</button>
-      </div>
+      <div class="row-between" style="margin-bottom:10px"><strong style="font-size:16px">How UDYAM WhatsApp Integration Works</strong><button class="btn-sm" onclick="closeHelpModal()">✕</button></div>
       <ol style="padding-left:18px;font-size:13px;line-height:1.6;color:var(--muted)">
-        <li>Open <b>WhatsApp Connect</b> in the left WORKSPACE sidebar.</li>
-        <li>Enter your shop WhatsApp phone number with country code (e.g. <code>+91 98765 43210</code>).</li>
-        <li>Click <b>Connect WhatsApp Number</b> — no Meta Developer tokens required.</li>
-        <li>Once connected, send payment reminders or bills directly to opted-in customers.</li>
+        <li>Enter your business WhatsApp number and click <b>Connect WhatsApp Number</b>.</li>
+        <li>Click <b>AI: Send Udhaar Reminders</b> to automatically prepare reminders for all customers with unpaid balances.</li>
+        <li>Click any <b>Open WhatsApp (wa.me)</b> button in the Outbox to send the pre-filled receipt or reminder immediately.</li>
       </ol>
     </div>
   </div>

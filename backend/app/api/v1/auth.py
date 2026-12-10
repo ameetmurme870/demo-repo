@@ -33,8 +33,18 @@ from app.schemas.core import (
     LoginRequest,
     OnboardRequest,
 )
+from app.services.demo_seed import seed_demo_business_data
 
 router = APIRouter(tags=["auth"])
+
+
+def _deterministic_ids(email: str) -> tuple[uuid.UUID, uuid.UUID]:
+    """Generate stable UUIDs per normalized email so re-login keeps identical tenant IDs."""
+    norm = email.strip().lower()
+    return (
+        uuid.uuid5(uuid.NAMESPACE_DNS, f"udyam-user:{norm}"),
+        uuid.uuid5(uuid.NAMESPACE_DNS, f"udyam-biz:{norm}"),
+    )
 
 
 def _issue_token(user: User, business: Business) -> str:
@@ -138,8 +148,10 @@ def email_signup(payload: EmailSignupRequest, db: Session = Depends(get_db)) -> 
         raise AppError("EMAIL_EXISTS", "An account with this email already exists.")
 
     _sync_supabase_signup(payload.email, payload.password, payload.owner_name)
+    uid, bid = _deterministic_ids(payload.email)
 
     biz = Business(
+        id=bid,
         name=payload.business_name,
         type=payload.business_type,
         language=payload.language,
@@ -148,6 +160,7 @@ def email_signup(payload: EmailSignupRequest, db: Session = Depends(get_db)) -> 
     db.flush()
 
     owner = User(
+        id=uid,
         business_id=biz.id,
         name=payload.owner_name,
         phone=f"+91{str(uuid.uuid4().int)[:10]}",
@@ -158,6 +171,10 @@ def email_signup(payload: EmailSignupRequest, db: Session = Depends(get_db)) -> 
     )
     db.add(owner)
     db.commit()
+
+    if payload.apply_starter_catalog:
+        seed_demo_business_data(db, biz.id, biz.type)
+
     return AuthResponse(
         access_token=_issue_token(owner, biz),
         user_id=owner.id,
@@ -178,6 +195,58 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         raise UnauthorizedError("Please enter your email or phone number.")
 
     user = db.scalar(select(User).where(or_(User.email == ident, User.phone == ident)))
+    if not user and "@" in ident:
+        settings = get_settings()
+        if settings.app_env != "test" and settings.supabase_url and settings.supabase_anon_key:
+            import httpx
+
+            try:
+                with httpx.Client(timeout=8.0) as client:
+                    sb_res = client.post(
+                        f"{settings.supabase_url.rstrip('/')}/auth/v1/token?grant_type=password",
+                        headers={
+                            "apikey": settings.supabase_anon_key,
+                            "Content-Type": "application/json",
+                        },
+                        json={"email": ident, "password": payload.password},
+                    )
+                if sb_res.status_code == 200:
+                    sb_data = sb_res.json()
+                    meta = (sb_data.get("user") or {}).get("user_metadata") or {}
+                    uid, bid = _deterministic_ids(ident)
+                    biz = db.scalar(select(Business).where(Business.id == bid))
+                    if not biz:
+                        biz = Business(
+                            id=bid,
+                            name=f"{meta.get('name', 'My')} UDYAM Shop",
+                            type="kirana",
+                        )
+                        db.add(biz)
+                        db.flush()
+                    user = User(
+                        id=uid,
+                        business_id=biz.id,
+                        name=str(meta.get("name") or ident.split("@")[0]),
+                        phone=f"+91{str(uuid.uuid4().int)[:10]}",
+                        email=ident,
+                        role="owner",
+                        password_hash=hash_password(payload.password),
+                    )
+                    db.add(user)
+                    db.commit()
+                    return AuthResponse(
+                        access_token=_issue_token(user, biz),
+                        user_id=user.id,
+                        business_id=biz.id,
+                        business_type=biz.type,
+                        role=user.role,
+                        language=user.language,
+                    )
+            except Exception as exc:
+                logging.getLogger(__name__).warning(
+                    "Supabase login check failed: %s", type(exc).__name__
+                )
+
     if not user or not user.password_hash or not verify_password(
         payload.password, user.password_hash
     ):
@@ -255,10 +324,12 @@ def exchange_supabase_oauth_session(
                 language=user.language,
             )
 
-    biz = Business(name=bname, type=btype, language=lang)
+    uid, bid = _deterministic_ids(email)
+    biz = Business(id=bid, name=bname, type=btype, language=lang)
     db.add(biz)
     db.flush()
     user = User(
+        id=uid,
         business_id=biz.id,
         name=name,
         phone=f"+91{str(uuid.uuid4().int)[:10]}",
@@ -268,6 +339,8 @@ def exchange_supabase_oauth_session(
     )
     db.add(user)
     db.commit()
+    if payload.get("apply_starter_catalog") in (True, "true", "1"):
+        seed_demo_business_data(db, biz.id, biz.type)
     return AuthResponse(
         access_token=_issue_token(user, biz),
         user_id=user.id,
@@ -294,7 +367,9 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> 
                 language=user.language,
             )
 
+    uid, bid = _deterministic_ids(payload.email)
     biz = Business(
+        id=bid,
         name=payload.business_name,
         type=payload.business_type,
         language=payload.language,
@@ -303,6 +378,7 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> 
     db.flush()
 
     user = User(
+        id=uid,
         business_id=biz.id,
         name=payload.name,
         phone=f"+91{str(uuid.uuid4().int)[:10]}",
@@ -312,6 +388,8 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)) -> 
     )
     db.add(user)
     db.commit()
+    if payload.apply_starter_catalog:
+        seed_demo_business_data(db, biz.id, biz.type)
     return AuthResponse(
         access_token=_issue_token(user, biz),
         user_id=user.id,

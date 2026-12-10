@@ -94,6 +94,13 @@ class TestMessagingAdapter(MessagingAdapter):
         return {"provider": "test", "message_id": f"test-{to[-4:]}", "status": "sent"}
 
 
+class WhatsAppDeepLinkAdapter(MessagingAdapter):
+    """Phone-paired WhatsApp outbox adapter (queues message for direct wa.me launch)."""
+
+    def send_text(self, to: str, body: str) -> dict[str, str]:
+        return {"provider": "whatsapp_link", "message_id": f"wa-{to[-4:]}", "status": "queued"}
+
+
 def resolve_messaging_adapter(
     db: Session, business_id: object, channel: str
 ) -> MessagingAdapter:
@@ -115,12 +122,14 @@ def resolve_messaging_adapter(
     if channel == "whatsapp":
         phone_id = cfg.get("phone_number_id") or settings.whatsapp_phone_number_id
         token = cfg.get("access_token") or settings.whatsapp_access_token
-        if not phone_id or not token:
-            raise AppError(
-                "WHATSAPP_NOT_CONNECTED",
-                "Please connect your WhatsApp Business number in Settings -> Integrations.",
-            )
-        return MetaWhatsAppAdapter(phone_id, token)
+        if phone_id and token:
+            return MetaWhatsAppAdapter(phone_id, token)
+        if row and row.status == "connected" and (cfg.get("phone_number") or row.detail):
+            return WhatsAppDeepLinkAdapter()
+        raise AppError(
+            "WHATSAPP_NOT_CONNECTED",
+            "Please connect your WhatsApp Business number in WhatsApp Connect.",
+        )
 
     if channel == "telegram":
         bot_token = cfg.get("bot_token") or settings.telegram_bot_token

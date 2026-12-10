@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.session import get_db
 from app.deps import CurrentUser, get_current_user, require_roles
-from app.models import Invoice, InvoiceItem, Product
+from app.models import Customer, Invoice, InvoiceItem, Message, Product
 from app.services.comms import (
     add_loyalty_stamp,
     answer_customer_query,
@@ -181,6 +181,92 @@ def customer_self_order(
     inv.total = round(subtotal + tax, 2)
     db.commit()
     return {"invoice_id": str(inv.id), "status": inv.status, "total": inv.total}
+
+
+@router.get("/comms/messages")
+def list_comms_messages(
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """List WhatsApp and messaging outbox/inbox logs with customer contact details."""
+    rows = list(
+        db.scalars(
+            select(Message)
+            .where(Message.business_id == user.business_id)
+            .order_by(Message.timestamp.desc())
+            .limit(40)
+        ).all()
+    )
+    cust_map = {
+        c.id: c
+        for c in db.scalars(
+            select(Customer).where(Customer.business_id == user.business_id)
+        ).all()
+    }
+    return [
+        {
+            "id": str(m.id),
+            "channel": m.channel,
+            "direction": m.direction,
+            "content": m.content,
+            "status": m.status,
+            "customer_name": (
+                cust_map[m.customer_id].name if m.customer_id in cust_map else "Customer"
+            ),
+            "customer_phone": cust_map[m.customer_id].phone if m.customer_id in cust_map else "",
+            "timestamp": m.timestamp.isoformat(),
+        }
+        for m in rows
+    ]
+
+
+@router.post("/comms/ai-udhaar-reminders")
+def ai_udhaar_reminders(
+    user: CurrentUser = Depends(require_roles("owner", "manager")),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Queue WhatsApp reminders for customers with unpaid Udhaar balances."""
+    unpaid = list(
+        db.scalars(
+            select(Invoice).where(
+                Invoice.business_id == user.business_id,
+                Invoice.status.in_(["sent", "partial"]),
+            )
+        ).all()
+    )
+    queued: list[dict[str, Any]] = []
+    for inv in unpaid:
+        if not inv.customer_id:
+            continue
+        cust = db.scalar(select(Customer).where(Customer.id == inv.customer_id))
+        if not cust or not cust.consent_whatsapp:
+            continue
+        due = round(inv.total - inv.paid_amount, 2)
+        if due <= 0:
+            continue
+        msg_text = (
+            f"Namaste {cust.name}, reminder from your UDYAM shop: "
+            f"Invoice {inv.invoice_no} balance ₹{due} is due. Pay easily via UPI!"
+        )
+        msg = send_customer_message(
+            db,
+            business_id=user.business_id,
+            customer_id=cust.id,
+            channel="whatsapp",
+            content=msg_text,
+            now_override=time(11, 0),
+        )
+        queued.append(
+            {
+                "message_id": str(msg.id),
+                "customer": cust.name,
+                "phone": cust.phone,
+                "due": due,
+                "status": msg.status,
+                "content": msg_text,
+            }
+        )
+    return {"sent_count": len(queued), "reminders": queued}
 
 
 @router.post("/webhooks/whatsapp")

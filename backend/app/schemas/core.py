@@ -8,7 +8,18 @@ from pydantic import Field
 
 from app.schemas.common import StrictSchema
 
-BusinessType = Literal["kirana", "pharmacy", "salon", "restaurant", "boutique"]
+BusinessType = Literal[
+    "kirana",
+    "pharmacy",
+    "salon",
+    "restaurant",
+    "boutique",
+    "electronics",
+    "hardware",
+    "stationery",
+    "wholesale",
+    "general",
+]
 
 
 class OnboardRequest(StrictSchema):
