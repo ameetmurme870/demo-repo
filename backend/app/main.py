@@ -83,11 +83,31 @@ def create_app() -> FastAPI:
     app.include_router(reports.router, prefix="/api/v1")
     app.include_router(ops.router, prefix="/api/v1")
 
-    static_index = Path(__file__).resolve().parent / "static" / "index.html"
+    static_dir = Path(__file__).resolve().parent / "static"
+    static_index = static_dir / "index.html"
+    allowed_avatars = {"male.jpg", "female.jpg"}
+    allowed_assets = {"styles.css", "app.js"}
 
     @app.get("/", include_in_schema=False)
     def serve_web_ui() -> FileResponse:
         return FileResponse(static_index)
+
+    @app.get("/avatars/{avatar_name}", include_in_schema=False)
+    def serve_avatar(avatar_name: str) -> FileResponse:
+        if avatar_name not in allowed_avatars:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=404, detail="Avatar not found")
+        return FileResponse(static_dir / "avatars" / avatar_name)
+
+    @app.get("/assets/{asset_name}", include_in_schema=False)
+    def serve_asset(asset_name: str) -> FileResponse:
+        if asset_name not in allowed_assets:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=404, detail="Asset not found")
+        media = "text/css" if asset_name.endswith(".css") else "application/javascript"
+        return FileResponse(static_dir / asset_name, media_type=media)
 
     return app
 

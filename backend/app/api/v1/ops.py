@@ -75,6 +75,32 @@ def create_task(
     return {"id": str(t.id), "title": t.title}
 
 
+@router.get("/expenses")
+def list_expenses(
+    user: CurrentUser = Depends(require_roles("owner", "manager")),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """List recorded business expenses."""
+    rows = list(
+        db.scalars(
+            select(Expense)
+            .where(Expense.business_id == user.business_id)
+            .order_by(Expense.date.desc())
+            .limit(100)
+        ).all()
+    )
+    return [
+        {
+            "id": str(e.id),
+            "category": e.category,
+            "amount": e.amount,
+            "date": e.date.isoformat(),
+            "notes": e.notes,
+        }
+        for e in rows
+    ]
+
+
 @router.post("/expenses", status_code=201)
 def create_expense(
     payload: ExpenseCreate,

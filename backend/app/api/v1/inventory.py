@@ -180,6 +180,32 @@ def dead_stock_alerts(
     return [ProductOut.model_validate(p) for p in get_dead_stock(db, user.business_id, days)]
 
 
+@router.get("/suppliers")
+def list_suppliers(
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict[str, object]]:
+    """List suppliers for the caller's business."""
+    rows = list(
+        db.scalars(
+            select(Supplier)
+            .where(Supplier.business_id == user.business_id)
+            .order_by(Supplier.name.asc())
+        ).all()
+    )
+    return [
+        {
+            "id": str(s.id),
+            "name": s.name,
+            "phone": s.phone,
+            "email": s.email,
+            "lead_time_days": s.lead_time_days,
+            "rating": s.rating,
+        }
+        for s in rows
+    ]
+
+
 @router.post("/suppliers", status_code=201)
 def create_supplier(
     payload: SupplierCreate,

@@ -129,6 +129,31 @@ def get_audit_log(
     ]
 
 
+@router.get("/autonomy-rules")
+def list_autonomy_rules(
+    user: CurrentUser = Depends(require_roles("owner", "manager")),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """List configured AI autonomy rules for the business."""
+    rows = list(
+        db.scalars(
+            select(AutonomyRule)
+            .where(AutonomyRule.business_id == user.business_id)
+            .order_by(AutonomyRule.action_type.asc())
+        ).all()
+    )
+    return [
+        {
+            "id": str(r.id),
+            "action_type": r.action_type,
+            "auto_enabled": r.auto_enabled,
+            "limit_amount": r.limit_amount,
+            "revoked_at": r.revoked_at.isoformat() if r.revoked_at else None,
+        }
+        for r in rows
+    ]
+
+
 @router.post("/autonomy-rules")
 def upsert_autonomy_rule(
     payload: AutonomyRuleInput,

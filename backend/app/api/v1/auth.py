@@ -15,7 +15,7 @@ from app.core.errors import AppError, UnauthorizedError
 from app.core.security import encrypt_value, hash_password, verify_password
 from app.db.seed import seed_reference_data
 from app.db.session import get_db
-from app.deps import CurrentUser, require_roles
+from app.deps import CurrentUser, get_current_user, require_roles
 from app.models import (
     Business,
     CatalogTemplate,
@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.schemas.core import (
     AuthResponse,
+    BusinessUpdateRequest,
     EmailSignupRequest,
     GoogleLoginRequest,
     IntegrationConnectRequest,
@@ -379,3 +380,64 @@ def list_integrations(
         ).all()
     )
     return [IntegrationStatusOut.model_validate(r) for r in rows]
+
+
+@router.get("/business")
+def get_business_profile(
+    user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Return current business profile and settings."""
+    biz = db.scalar(select(Business).where(Business.id == user.business_id))
+    if not biz:
+        raise AppError("NOT_FOUND", "Business not found.", 404)
+    return {
+        "id": str(biz.id),
+        "name": biz.name,
+        "business_type": biz.type,
+        "language": biz.language,
+        "gstin": biz.gstin,
+        "upi_id": biz.upi_id,
+        "spend_limit": biz.spend_limit,
+        "simple_mode": biz.simple_mode,
+        "ai_paused": biz.ai_paused,
+    }
+
+
+@router.patch("/business")
+def update_business_profile(
+    payload: BusinessUpdateRequest,
+    user: CurrentUser = Depends(require_roles("owner", "manager")),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Update business profile name, type, language, UPI ID, or limits."""
+    biz = db.scalar(select(Business).where(Business.id == user.business_id))
+    if not biz:
+        raise AppError("NOT_FOUND", "Business not found.", 404)
+    if payload.name is not None:
+        biz.name = payload.name
+    if payload.business_type is not None:
+        biz.type = payload.business_type
+    if payload.language is not None:
+        biz.language = payload.language
+    if payload.gstin is not None:
+        biz.gstin = payload.gstin
+    if payload.upi_id is not None:
+        biz.upi_id = payload.upi_id
+    if payload.spend_limit is not None:
+        biz.spend_limit = payload.spend_limit
+    if payload.simple_mode is not None:
+        biz.simple_mode = payload.simple_mode
+    db.commit()
+    db.refresh(biz)
+    return {
+        "id": str(biz.id),
+        "name": biz.name,
+        "business_type": biz.type,
+        "language": biz.language,
+        "gstin": biz.gstin,
+        "upi_id": biz.upi_id,
+        "spend_limit": biz.spend_limit,
+        "simple_mode": biz.simple_mode,
+        "ai_paused": biz.ai_paused,
+    }

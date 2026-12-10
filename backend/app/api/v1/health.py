@@ -35,6 +35,7 @@ def dependency_health(
         "status": "ok" if db_ok else "degraded",
         "dependencies": {
             "database": "connected" if db_ok else "error",
+            "database_backend": db.bind.dialect.name if db.bind else "unknown",
             "supabase_auth": "configured" if settings.supabase_url else "not_configured",
             "llm": (
                 f"{settings.llm_provider}:"

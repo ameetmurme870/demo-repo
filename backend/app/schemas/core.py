@@ -196,3 +196,15 @@ class POOut(StrictSchema):
     total: float
     created_by: str
     created_at: datetime
+
+
+class BusinessUpdateRequest(StrictSchema):
+    """Update business profile settings."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=160)
+    business_type: BusinessType | None = None
+    language: Literal["en", "hi", "kn", "ta"] | None = None
+    gstin: str | None = Field(default=None, max_length=20)
+    upi_id: str | None = Field(default=None, max_length=100)
+    spend_limit: float | None = Field(default=None, ge=0)
+    simple_mode: bool | None = None
